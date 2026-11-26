@@ -33,7 +33,7 @@ class RegistrationAccountStep extends StatelessWidget {
   final TextEditingController username;
   final TextEditingController email;
   final TextEditingController phone;
-  final String identityType;
+  final String? identityType;
   final TextEditingController identityValue;
   final TextEditingController firstName;
   final TextEditingController middleName;
@@ -41,7 +41,7 @@ class RegistrationAccountStep extends StatelessWidget {
   final String? sex;
   final String? ageGroup;
   final ValueChanged<bool> onChoiceChanged;
-  final ValueChanged<String> onIdentityTypeChanged;
+  final ValueChanged<String?> onIdentityTypeChanged;
   final ValueChanged<String?> onSexChanged;
   final ValueChanged<String?> onAgeGroupChanged;
   final bool showErrors;
@@ -157,17 +157,19 @@ class RegistrationAccountStep extends StatelessWidget {
             label: 'Identity type (optional)',
             hintText: 'Select identity type',
             initialSelection: identityType,
+            errorText: showErrors && identityValue.text.trim().isNotEmpty && identityType == null
+                ? 'Select an identity type.' : null,
             options: const [
               DropdownOption(value: 'NIN', label: 'NIDA number'),
               DropdownOption(value: 'TIN', label: 'TIN number'),
             ],
-            onSelected: (value) => onIdentityTypeChanged(value ?? 'NIN'),
+            onSelected: onIdentityTypeChanged,
           ),
           const SizedBox(height: 14),
           CustomTextField(
             controller: identityValue,
-            labelText: '$identityType number (optional)',
-            hintText: 'Enter $identityType number',
+            labelText: identityType == null ? 'Identity number (optional)' : '$identityType number (optional)',
+            hintText: identityType == null ? 'Enter identity number' : 'Enter $identityType number',
             prefixIcon: const Icon(Icons.badge_outlined),
             validationTrigger: validationTrigger,
           ),

@@ -11,12 +11,6 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// Environment types
 enum Environment { development, production }
 
-/// The farm-boundary editor shown in Certification V2 producer registration.
-///
-/// GeoRoots is enabled for development by default so it can be exercised in
-/// the field before the production build is switched over.
-enum FarmBoundaryEditor { legacy, georoot }
-
 /// Environment Configuration
 ///
 /// IMPORTANT: Call `await EnvironmentConfig.load()` in main() before runApp()
@@ -50,22 +44,6 @@ class EnvironmentConfig {
 
   /// Whether this build is configured to use the live server tier.
   static bool get isLive => current == Environment.production;
-
-  /// Selects the producer farm-boundary editor for the current environment.
-  ///
-  /// Set `DEV_FARM_BOUNDARY_EDITOR` or `PROD_FARM_BOUNDARY_EDITOR` to
-  /// `georoot` to opt in. Production intentionally stays on the established
-  /// editor until it is explicitly promoted.
-  static FarmBoundaryEditor get farmBoundaryEditor {
-    final configured = _getEnvValue(
-      'FARM_BOUNDARY_EDITOR',
-    ).trim().toLowerCase();
-    if (configured == 'georoot') return FarmBoundaryEditor.georoot;
-    if (configured == 'legacy') return FarmBoundaryEditor.legacy;
-    return current == Environment.development
-        ? FarmBoundaryEditor.georoot
-        : FarmBoundaryEditor.legacy;
-  }
 
   /// Get environment-specific value with prefix (DEV_ or PROD_)
   static String _getEnvValue(String key) {

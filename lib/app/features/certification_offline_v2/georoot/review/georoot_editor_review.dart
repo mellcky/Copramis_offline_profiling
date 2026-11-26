@@ -20,6 +20,7 @@ class GeoRootEditorReviewPage extends StatefulWidget {
 class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
   late final WebViewController _controller;
   GeoRootBoundaryValidation? _validation;
+  String? _checkedSignature;
   String? _error;
   bool _pageReady = false;
 
@@ -57,18 +58,24 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
     try {
       final payload = jsonDecode(message.message) as Map<String, dynamic>;
       switch (payload['type']) {
+        case 'dirty':
+          if (_validation != null) {
+            setState(() { _validation = null; _checkedSignature = null; });
+          }
         case 'validation':
           setState(() {
             _validation = GeoRootBoundaryValidation.fromJson(
               payload,
               checkedByEditor: true,
             );
+            _checkedSignature = payload['signature'] as String?;
             _error = null;
           });
         case 'apply':
           final points = _pointsFromRing(payload['coordinates']);
           final validation = _validation;
-          if (validation == null || !validation.isValid) {
+          if (validation == null || !validation.isValid ||
+              _checkedSignature == null || payload['signature'] != _checkedSignature) {
             throw const FormatException(
               'Check and resolve the boundary issues before applying it.',
             );
@@ -127,7 +134,7 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Text(
               _validation == null
-                  ? 'Inspect the boundary, then tap Check boundary.'
+                  ? 'Tap Edit points and select the boundary to adjust its corners. Check it before applying.'
                   : _validation!.isValid
                   ? 'Boundary check passed. Apply it when you are satisfied.'
                   : 'Resolve the listed geometry issues before applying.',

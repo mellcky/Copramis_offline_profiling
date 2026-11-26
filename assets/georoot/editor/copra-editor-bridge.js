@@ -51,6 +51,11 @@
         }
         const ring = closedRing(geometry.coordinates[0]);
         if (!ring) throw new Error('The farm boundary needs at least three valid corners.');
+        const points = ring.slice(0, -1);
+        if (points.some(function (p) { return Math.abs(p[0]) > 180 || Math.abs(p[1]) > 90; }))
+            throw new Error('A coordinate is outside the valid longitude or latitude range.');
+        if (new Set(points.map(function (p) { return p[0] + ',' + p[1]; })).size < 3)
+            throw new Error('Capture at least three distinct corners before review.');
         return ring;
     }
 
@@ -75,15 +80,28 @@
 
     async function runChecks() {
         const boundary = currentBoundary();
-        if (typeof runValidationPipeline !== 'function') {
+        const signature = JSON.stringify(boundary);
+        if (typeof runValidationPipeline !== 'function' || typeof turf === 'undefined' ||
+            typeof turf.booleanValid !== 'function' || typeof turf.kinks !== 'function' ||
+            typeof turf.area !== 'function' || typeof window.findDuplicateVertices !== 'function' ||
+            typeof window.findSelfIntersections !== 'function' || typeof window.findGeometricallyInvalidFeatures !== 'function') {
             throw new Error('GeoRoots validation is not ready yet.');
         }
+        const feature = mobileFeatureCollection(boundary).features[0];
+        if (!turf.booleanValid(feature) || turf.area(feature) <= 0)
+            throw new Error('The boundary is invalid or has no area. Correct the captured points.');
+        if (turf.kinks(feature).features.length > 0)
+            throw new Error('The boundary crosses itself. Correct the crossed lines.');
         const results = await runValidationPipeline(mobileFeatureCollection(boundary), {
-            stages: ['geometricValidity', 'duplicateVertices', 'selfIntersections', 'holes', 'slivers'],
+            stages: ['geometricValidity', 'duplicateVertices', 'selfIntersections'],
             fix: false
         });
+        if (JSON.stringify(currentBoundary()) !== signature)
+            throw new Error('The boundary changed during checking. Please check it again.');
+        if (!results.issues || !results.issues.geometricValidity || !results.issues.duplicateVertices || !results.issues.selfIntersections)
+            throw new Error('The boundary check did not complete. Please try again.');
         const issues = issueMessages(results);
-        const report = { type: 'validation', valid: issues.length === 0, issues: issues };
+        const report = { type: 'validation', valid: issues.length === 0, issues: issues, signature: signature };
         send(report);
         return report;
     }
@@ -92,9 +110,27 @@
         const actions = document.createElement('div');
         actions.id = 'copra-farm-editor-actions';
         actions.style.cssText = [
-            'position:fixed', 'right:16px', 'bottom:20px', 'z-index:10000',
-            'display:flex', 'gap:8px', 'max-width:calc(100vw - 32px)'
+            'position:fixed', 'left:8px', 'right:8px', 'bottom:8px', 'z-index:10000',
+            'display:flex', 'flex-wrap:wrap', 'justify-content:center', 'gap:6px'
         ].join(';');
+
+        function button(label, callback) {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.textContent = label;
+            element.style.cssText = 'border:1px solid #0b7a3d;border-radius:10px;padding:10px;background:#fff;color:#0b7a3d;font-weight:700;';
+            element.addEventListener('click', callback);
+            return element;
+        }
+        actions.append(button('Edit points', function () {
+            send({ type: 'dirty' });
+            document.getElementById('btn-edit-mode').click();
+            document.getElementById('btn-vertex-tool').click();
+        }));
+        actions.append(button('Undo', function () {
+            send({ type: 'dirty' });
+            if (typeof undoLastChange === 'function') undoLastChange();
+        }));
 
         const check = document.createElement('button');
         check.type = 'button';
@@ -122,13 +158,18 @@
             try {
                 const report = await runChecks();
                 if (!report.valid) return;
-                send({ type: 'apply', coordinates: currentBoundary() });
+                const coordinates = currentBoundary();
+                if (JSON.stringify(coordinates) !== report.signature) throw new Error('The boundary changed. Please check again.');
+                send({ type: 'apply', coordinates: coordinates, signature: report.signature });
             } catch (error) {
                 send({ type: 'validation', valid: false, issues: [error.message || 'Unable to apply the boundary.'] });
             }
         });
         actions.append(check, apply);
         document.body.appendChild(actions);
+        document.addEventListener('pointerdown', function (event) {
+            if (!actions.contains(event.target)) send({ type: 'dirty' });
+        });
     }
 
     window.CopraFarmBoundaryEditor = {

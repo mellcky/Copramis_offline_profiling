@@ -7,11 +7,6 @@ class GeoRootBoundaryValidation {
     this.checkedByEditor = false,
   });
 
-  const GeoRootBoundaryValidation.unchecked()
-    : isValid = true,
-      issues = const [],
-      checkedByEditor = false;
-
   final bool isValid;
   final List<String> issues;
   final bool checkedByEditor;

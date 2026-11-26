@@ -1,7 +1,5 @@
-import 'package:copramis_tool/app/core/config/environment_config.dart';
 import 'package:copramis_tool/app/core/services/file/file_upload_service.dart';
 import 'package:copramis_tool/app/core/themes/app_theme.dart';
-import 'package:copramis_tool/app/features/certification_offline_v2/georoot/capture/georoot_locator_capture.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/georoot/domain/georoot_boundary_models.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/georoot/review/georoot_editor_review.dart';
 import 'package:copramis_tool/app/features/grower_registration/views/widgets/farm_boundary_card.dart';
@@ -109,7 +107,7 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
     _surveyDocument = widget.value.surveyDocument;
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_method == 'MANUAL_ENTRY' && _manualPoints.length < 3) {
       setState(() => _error = 'Enter at least three boundary corners.');
       return;
@@ -118,11 +116,17 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
       setState(() => _error = 'Attach a survey plan or supporting document.');
       return;
     }
+    if (_manualPoints.map((p) => '${p.latitude},${p.longitude}').toSet().length < 3) {
+      setState(() => _error = 'Enter at least three distinct corners before review.');
+      return;
+    }
+    final reviewed = await _reviewGeoRootBoundary(_manualPoints);
+    if (!mounted || reviewed == null) return;
     Navigator.pop(
       context,
       FarmBoundaryCaptureValue(
-        points: _manualPoints,
-        method: _manualPoints.isEmpty ? null : 'MANUAL_ENTRY',
+        points: reviewed.points,
+        method: 'MANUAL_ENTRY',
         surveyDocument: _method == 'MANUAL_ENTRY' ? _surveyDocument : null,
       ),
     );
@@ -192,23 +196,12 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
                     child: TabBarView(
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
-                        EnvironmentConfig.farmBoundaryEditor ==
-                                FarmBoundaryEditor.georoot
-                            ? GeoRootLocatorCapture(
-                                existingPoints: _gpsPoints,
-                                onReview: _reviewGeoRootBoundary,
-                                onSaved: (result) => Navigator.pop(
-                                  context,
-                                  FarmBoundaryCaptureValue(
-                                    points: result.points,
-                                    method: 'GPS_TRACE',
-                                  ),
-                                ),
-                              )
-                            : BoundaryMapCaptureSheet(
+                        BoundaryMapCaptureSheet(
                                 existingPoints: _gpsPoints,
                                 showHeader: false,
                                 closeOnSave: false,
+                                onReview: (points) async =>
+                                    (await _reviewGeoRootBoundary(points))?.points,
                                 onSaved: (points) => Navigator.pop(
                                   context,
                                   FarmBoundaryCaptureValue(
@@ -248,7 +241,7 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
             ),
           if (_method == 'MANUAL_ENTRY') ...[
             const SizedBox(height: 12),
-            SharedButton(onPressed: _save, label: const Text('Save boundary')),
+            SharedButton(onPressed: _save, label: const Text('Review boundary')),
           ],
         ],
       ),

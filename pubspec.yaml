@@ -105,7 +105,6 @@ flutter:
     - .env
     - assets/images/
     - assets/svg/
-    - assets/georoot/locator/
     - assets/georoot/editor/
 
 flutter_launcher_icons:
