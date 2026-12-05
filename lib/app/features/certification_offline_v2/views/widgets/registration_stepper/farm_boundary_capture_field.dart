@@ -116,8 +116,14 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
       setState(() => _error = 'Attach a survey plan or supporting document.');
       return;
     }
-    if (_manualPoints.map((p) => '${p.latitude},${p.longitude}').toSet().length < 3) {
-      setState(() => _error = 'Enter at least three distinct corners before review.');
+    if (_manualPoints
+            .map((p) => '${p.latitude},${p.longitude}')
+            .toSet()
+            .length <
+        3) {
+      setState(
+        () => _error = 'Enter at least three distinct corners before review.',
+      );
       return;
     }
     final reviewed = await _reviewGeoRootBoundary(_manualPoints);
@@ -138,11 +144,7 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
 
   Future<GeoRootBoundaryCaptureResult?> _reviewGeoRootBoundary(
     List<BoundaryPoint> points,
-  ) => Navigator.of(context).push<GeoRootBoundaryCaptureResult>(
-    MaterialPageRoute(
-      builder: (_) => GeoRootEditorReviewPage(existingPoints: points),
-    ),
-  );
+  ) => showGeoRootBoundaryReview(context: context, existingPoints: points);
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -197,19 +199,19 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
                         BoundaryMapCaptureSheet(
-                                existingPoints: _gpsPoints,
-                                showHeader: false,
-                                closeOnSave: false,
-                                onReview: (points) async =>
-                                    (await _reviewGeoRootBoundary(points))?.points,
-                                onSaved: (points) => Navigator.pop(
-                                  context,
-                                  FarmBoundaryCaptureValue(
-                                    points: points,
-                                    method: 'GPS_TRACE',
-                                  ),
-                                ),
-                              ),
+                          existingPoints: _gpsPoints,
+                          showHeader: false,
+                          closeOnSave: false,
+                          onReview: (points) async =>
+                              (await _reviewGeoRootBoundary(points))?.points,
+                          onSaved: (points) => Navigator.pop(
+                            context,
+                            FarmBoundaryCaptureValue(
+                              points: points,
+                              method: 'GPS_TRACE',
+                            ),
+                          ),
+                        ),
                         _ManualContent(
                           points: _manualPoints,
                           document: _surveyDocument,
@@ -241,7 +243,10 @@ class _FarmBoundarySheetState extends State<_FarmBoundarySheet> {
             ),
           if (_method == 'MANUAL_ENTRY') ...[
             const SizedBox(height: 12),
-            SharedButton(onPressed: _save, label: const Text('Review boundary')),
+            SharedButton(
+              onPressed: _save,
+              label: const Text('Review boundary'),
+            ),
           ],
         ],
       ),

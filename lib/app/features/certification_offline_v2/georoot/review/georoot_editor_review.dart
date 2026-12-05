@@ -1,28 +1,51 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:copramis_tool/app/features/certification_offline_v2/georoot/domain/georoot_boundary_models.dart';
 import 'package:copramis_tool/app/features/grower_registration/views/widgets/farm_boundary_card.dart';
+import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// One-farm GeoRoots Editor review. The Flutter draft remains the only
 /// persisted record; this surface simply returns an accepted Polygon.
-class GeoRootEditorReviewPage extends StatefulWidget {
-  const GeoRootEditorReviewPage({super.key, required this.existingPoints});
+Future<GeoRootBoundaryCaptureResult?> showGeoRootBoundaryReview({
+  required BuildContext context,
+  required List<BoundaryPoint> existingPoints,
+}) {
+  final media = MediaQuery.of(context);
+  return showCustomBottomSheet<GeoRootBoundaryCaptureResult>(
+    context: context,
+    fixedHeight: math.max(
+      0.0,
+      math.min(
+        media.size.height * .94,
+        media.size.height - media.padding.top - 40,
+      ),
+    ),
+    child: GeoRootEditorReviewSheet(existingPoints: existingPoints),
+  );
+}
+
+class GeoRootEditorReviewSheet extends StatefulWidget {
+  const GeoRootEditorReviewSheet({super.key, required this.existingPoints});
 
   final List<BoundaryPoint> existingPoints;
 
   @override
-  State<GeoRootEditorReviewPage> createState() =>
-      _GeoRootEditorReviewPageState();
+  State<GeoRootEditorReviewSheet> createState() =>
+      _GeoRootEditorReviewSheetState();
 }
 
-class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
+class _GeoRootEditorReviewSheetState extends State<GeoRootEditorReviewSheet> {
   late final WebViewController _controller;
   GeoRootBoundaryValidation? _validation;
   String? _checkedSignature;
   String? _error;
   bool _pageReady = false;
+  bool _loading = true;
 
   @override
   void initState() {
@@ -35,9 +58,23 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (request) =>
+              !request.isMainFrame ||
+                  request.url.endsWith('/georoots-editor.html')
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
           onPageFinished: (_) async {
+            if (!mounted) return;
             _pageReady = true;
             await _loadExistingBoundary();
+          },
+          onWebResourceError: (error) {
+            if (!mounted || error.isForMainFrame != true) return;
+            setState(() {
+              _loading = false;
+              _error =
+                  'Unable to load the boundary editor. Close and try again.';
+            });
           },
         ),
       )
@@ -49,18 +86,32 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
     final coordinates = widget.existingPoints
         .map((point) => <double>[point.longitude, point.latitude])
         .toList(growable: false);
-    await _controller.runJavaScript(
-      'window.CopraFarmBoundaryEditor.loadExisting(${jsonEncode(coordinates)});',
-    );
+    try {
+      await _controller.runJavaScript(
+        'window.CopraFarmBoundaryEditor.loadExisting(${jsonEncode(coordinates)});',
+      );
+      if (mounted) setState(() => _loading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error =
+            'Unable to open this boundary. Close and check the captured corners.';
+      });
+    }
   }
 
   void _receiveEditorMessage(JavaScriptMessage message) {
+    if (!mounted) return;
     try {
       final payload = jsonDecode(message.message) as Map<String, dynamic>;
       switch (payload['type']) {
         case 'dirty':
           if (_validation != null) {
-            setState(() { _validation = null; _checkedSignature = null; });
+            setState(() {
+              _validation = null;
+              _checkedSignature = null;
+            });
           }
         case 'validation':
           setState(() {
@@ -74,10 +125,23 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
         case 'apply':
           final points = _pointsFromRing(payload['coordinates']);
           final validation = _validation;
-          if (validation == null || !validation.isValid ||
-              _checkedSignature == null || payload['signature'] != _checkedSignature) {
+          if (validation == null ||
+              !validation.isValid ||
+              _checkedSignature == null ||
+              payload['signature'] != _checkedSignature) {
             throw const FormatException(
               'Check and resolve the boundary issues before applying it.',
+            );
+          }
+          final checkedPoints = _pointsFromRing(jsonDecode(_checkedSignature!));
+          if (points.length != checkedPoints.length ||
+              Iterable<int>.generate(points.length).any(
+                (index) =>
+                    points[index].latitude != checkedPoints[index].latitude ||
+                    points[index].longitude != checkedPoints[index].longitude,
+              )) {
+            throw const FormatException(
+              'The boundary changed. Check it again.',
             );
           }
           Navigator.pop(
@@ -102,11 +166,25 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
       throw const FormatException('A farm boundary needs at least 3 corners.');
     }
     final openRing = value.cast<List>().sublist(0, value.length - 1);
+    final first = value.first;
+    final last = value.last;
+    if (first is! List ||
+        last is! List ||
+        first.length < 2 ||
+        last.length < 2 ||
+        first[0] != last[0] ||
+        first[1] != last[1]) {
+      throw const FormatException('The boundary ring must be closed.');
+    }
     final points = openRing
         .map((coordinate) {
           if (coordinate.length < 2 ||
               coordinate[0] is! num ||
-              coordinate[1] is! num) {
+              coordinate[1] is! num ||
+              !(coordinate[0] as num).isFinite ||
+              !(coordinate[1] as num).isFinite ||
+              (coordinate[0] as num).abs() > 180 ||
+              (coordinate[1] as num).abs() > 90) {
             throw const FormatException(
               'The boundary has invalid coordinates.',
             );
@@ -117,51 +195,67 @@ class _GeoRootEditorReviewPageState extends State<GeoRootEditorReviewPage> {
           );
         })
         .toList(growable: false);
-    if (points.length < 3) {
-      throw const FormatException('A farm boundary needs at least 3 corners.');
+    if (points.map((p) => '${p.longitude},${p.latitude}').toSet().length !=
+        points.length) {
+      throw const FormatException('Boundary corners must be distinct.');
     }
     return points;
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Review farm boundary')),
-    body: SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Review boundary',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Close without applying',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: Stack(
+          children: [
+            WebViewWidget(
+              controller: _controller,
+              gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+                Factory<OneSequenceGestureRecognizer>(
+                  () => EagerGestureRecognizer(),
+                ),
+              },
+            ),
+            if (_loading)
+              const Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ),
+          ],
+        ),
+      ),
+      if (_error != null)
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 80),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
             child: Text(
-              _validation == null
-                  ? 'Tap Edit points and select the boundary to adjust its corners. Check it before applying.'
-                  : _validation!.isValid
-                  ? 'Boundary check passed. Apply it when you are satisfied.'
-                  : 'Resolve the listed geometry issues before applying.',
+              _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700),
+              style: const TextStyle(color: Colors.red, fontSize: 12),
             ),
           ),
-          if (_validation?.issues.isNotEmpty == true)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                _validation!.issues.join('\n'),
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ),
-          Expanded(child: WebViewWidget(controller: _controller)),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.red, fontSize: 12),
-              ),
-            ),
-        ],
-      ),
-    ),
+        ),
+    ],
   );
 }

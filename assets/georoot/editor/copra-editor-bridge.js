@@ -1,196 +1,167 @@
+/* COPRA single-farm GeoRoots adaptation, 2026-12-05. GPLv3 or later. */
 (function installCopraFarmBoundaryEditorBridge() {
     'use strict';
+    const rules = window.CopraBoundaryRules;
+    const controls = {};
+    ['view', 'edit', 'undo', 'check', 'apply', 'boundary-status', 'corner-actions',
+        'selected-corner', 'remove-corner', 'map-background', 'map-notice'].forEach(function (id) {
+        controls[id] = document.getElementById(id);
+    });
+    let points = [];
+    let history = [];
+    let editing = false;
+    let selected = null;
+    let checkedSignature = null;
+    let dragging = false;
+    const map = L.map('map', { zoomControl: true, doubleClickZoom: false }).setView([0, 0], 2);
+    const polygon = L.polygon([], { color: '#a67100', weight: 3, fillColor: '#cc8900', fillOpacity: 0.15 }).addTo(map);
+    const handles = L.layerGroup().addTo(map);
+    const backgrounds = {
+        street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }),
+        satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19, attribution: 'Tiles &copy; Esri'
+        })
+    };
+    let background = backgrounds.street.addTo(map);
+    Object.values(backgrounds).forEach(function (layer) {
+        layer.on('tileerror', function () { if (layer === background) controls['map-notice'].hidden = false; });
+    });
 
     function send(message) {
-        if (window.CopraFarmBoundaryEditorChannel &&
-            typeof window.CopraFarmBoundaryEditorChannel.postMessage === 'function') {
-            window.CopraFarmBoundaryEditorChannel.postMessage(JSON.stringify(message));
-        }
+        const channel = window.CopraFarmBoundaryEditorChannel;
+        if (channel && typeof channel.postMessage === 'function') channel.postMessage(JSON.stringify(message));
     }
-
-    function isCoordinate(pair) {
-        return Array.isArray(pair) && pair.length >= 2 &&
-            typeof pair[0] === 'number' && Number.isFinite(pair[0]) &&
-            typeof pair[1] === 'number' && Number.isFinite(pair[1]);
+    function status(message, state) {
+        controls['boundary-status'].textContent = message;
+        controls['boundary-status'].dataset.state = state || '';
     }
-
-    function sameCoordinate(left, right) {
-        return left && right && left[0] === right[0] && left[1] === right[1];
+    function hint() {
+        return editing ? 'Drag a corner to move it. Tap + to add; tap a corner to remove.' : 'Inspect the boundary, or tap Edit points to adjust it.';
     }
-
-    function closedRing(coordinates) {
-        if (!Array.isArray(coordinates) || coordinates.length < 3 ||
-            !coordinates.every(isCoordinate)) return null;
-        const ring = coordinates.map(function (point) { return [point[0], point[1]]; });
-        if (!sameCoordinate(ring[0], ring[ring.length - 1])) ring.push([...ring[0]]);
-        return ring.length >= 4 ? ring : null;
+    function updateButtons() {
+        controls.view.setAttribute('aria-pressed', String(!editing));
+        controls.edit.setAttribute('aria-pressed', String(editing));
+        controls.undo.disabled = !history.length;
+        controls.check.disabled = points.length < 3 || dragging;
+        controls.apply.disabled = !checkedSignature || dragging;
+        controls['corner-actions'].hidden = !editing || selected === null;
+        controls['selected-corner'].textContent = selected === null ? '' : 'Corner ' + (selected + 1);
+        controls['remove-corner'].disabled = points.length <= 3;
     }
-
-    function mobileFeatureCollection(coordinates) {
-        const ring = closedRing(coordinates);
-        if (!ring) throw new Error('The farm boundary needs at least three valid corners.');
-        return {
-            type: 'FeatureCollection',
-            features: [{
-                type: 'Feature',
-                properties: { ProducerName: 'Current farm boundary', FeatureType: 'Polygon' },
-                geometry: { type: 'Polygon', coordinates: [ring] }
-            }]
-        };
+    function dirty() {
+        checkedSignature = null;
+        status(hint());
+        send({ type: 'dirty' });
+        updateButtons();
     }
-
-    function currentBoundary() {
-        const features = typeof currentGeoJSON !== 'undefined' && currentGeoJSON.features;
-        if (!Array.isArray(features) || features.length !== 1) {
-            throw new Error('Keep exactly one farm polygon in this review.');
-        }
-        const geometry = features[0] && features[0].geometry;
-        if (!geometry || geometry.type !== 'Polygon' || !Array.isArray(geometry.coordinates) ||
-            geometry.coordinates.length !== 1) {
-            throw new Error('The farm boundary must be one Polygon without holes.');
-        }
-        const ring = closedRing(geometry.coordinates[0]);
-        if (!ring) throw new Error('The farm boundary needs at least three valid corners.');
-        const points = ring.slice(0, -1);
-        if (points.some(function (p) { return Math.abs(p[0]) > 180 || Math.abs(p[1]) > 90; }))
-            throw new Error('A coordinate is outside the valid longitude or latitude range.');
-        if (new Set(points.map(function (p) { return p[0] + ',' + p[1]; })).size < 3)
-            throw new Error('Capture at least three distinct corners before review.');
-        return ring;
+    function snapshot() {
+        history.push(points.map(function (point) { return point.slice(); }));
+        if (history.length > 100) history.shift();
+        dirty();
     }
-
-    function issueMessages(results) {
-        const issues = [];
-        const groups = results && results.issues ? results.issues : {};
-        Object.keys(groups).forEach(function (name) {
-            const group = groups[name];
-            if (!group) return;
-            const items = [
-                group.invalidFeatures,
-                group.selfIntersectingFeatures,
-                group.featuresWithSharpAngles,
-                group.featuresWithHoles
-            ].filter(Array.isArray).flat();
-            items.forEach(function (item) {
-                issues.push(item.reason || item.message || name);
+    function latLngs() { return points.map(function (point) { return [point[1], point[0]]; }); }
+    function markerIcon(kind, active) {
+        return L.divIcon({ className: 'corner-handle', iconSize: [44, 44], iconAnchor: [22, 22],
+            html: '<div class="' + kind + (active ? ' selected' : '') + '">' + (kind === 'midpoint-dot' ? '+' : '') + '</div>' });
+    }
+    function render() {
+        polygon.setLatLngs(latLngs());
+        handles.clearLayers();
+        if (editing) points.forEach(function (point, index) {
+            const marker = L.marker([point[1], point[0]], {
+                draggable: true, autoPan: true, icon: markerIcon('corner-dot', selected === index),
+                title: 'Corner ' + (index + 1) + ': drag to move, tap to select'
+            }).addTo(handles);
+            marker.on('click', function () { selected = index; render(); });
+            marker.on('dragstart', function () { dragging = true; snapshot(); selected = index; updateButtons(); });
+            marker.on('drag', function () {
+                const location = marker.getLatLng().wrap();
+                points[index] = [location.lng, Math.max(-90, Math.min(90, location.lat))];
+                polygon.setLatLngs(latLngs());
             });
+            marker.on('dragend', function () { dragging = false; dirty(); render(); });
+            const next = points[(index + 1) % points.length];
+            const middle = map.layerPointToLatLng(map.latLngToLayerPoint([point[1], point[0]])
+                .add(map.latLngToLayerPoint([next[1], next[0]])).divideBy(2));
+            L.marker(middle, { icon: markerIcon('midpoint-dot'), title: 'Add corner on this edge' })
+                .addTo(handles).on('click', function () {
+                    snapshot();
+                    points.splice(index + 1, 0, [middle.lng, middle.lat]);
+                    selected = index + 1;
+                    render();
+                });
         });
-        return [...new Set(issues)];
+        updateButtons();
     }
-
-    async function runChecks() {
-        const boundary = currentBoundary();
-        const signature = JSON.stringify(boundary);
-        if (typeof runValidationPipeline !== 'function' || typeof turf === 'undefined' ||
-            typeof turf.booleanValid !== 'function' || typeof turf.kinks !== 'function' ||
-            typeof turf.area !== 'function' || typeof window.findDuplicateVertices !== 'function' ||
-            typeof window.findSelfIntersections !== 'function' || typeof window.findGeometricallyInvalidFeatures !== 'function') {
-            throw new Error('GeoRoots validation is not ready yet.');
-        }
-        const feature = mobileFeatureCollection(boundary).features[0];
-        if (!turf.booleanValid(feature) || turf.area(feature) <= 0)
-            throw new Error('The boundary is invalid or has no area. Correct the captured points.');
-        if (turf.kinks(feature).features.length > 0)
-            throw new Error('The boundary crosses itself. Correct the crossed lines.');
-        const results = await runValidationPipeline(mobileFeatureCollection(boundary), {
-            stages: ['geometricValidity', 'duplicateVertices', 'selfIntersections'],
-            fix: false
-        });
-        if (JSON.stringify(currentBoundary()) !== signature)
-            throw new Error('The boundary changed during checking. Please check it again.');
-        if (!results.issues || !results.issues.geometricValidity || !results.issues.duplicateVertices || !results.issues.selfIntersections)
-            throw new Error('The boundary check did not complete. Please try again.');
-        const issues = issueMessages(results);
-        const report = { type: 'validation', valid: issues.length === 0, issues: issues, signature: signature };
+    function setMode(value) {
+        editing = value;
+        selected = null;
+        render();
+        if (!checkedSignature) status(hint());
+    }
+    function check() {
+        const report = rules.validate(points, turf);
+        checkedSignature = report.valid ? report.signature : null;
+        status(report.valid ? 'Boundary check passed. Ready to apply.' : report.issues.join('\n'), report.valid ? 'success' : 'error');
+        updateButtons();
         send(report);
         return report;
     }
-
-    function addMobileActions() {
-        const actions = document.createElement('div');
-        actions.id = 'copra-farm-editor-actions';
-        actions.style.cssText = [
-            'position:fixed', 'left:8px', 'right:8px', 'bottom:8px', 'z-index:10000',
-            'display:flex', 'flex-wrap:wrap', 'justify-content:center', 'gap:6px'
-        ].join(';');
-
-        function button(label, callback) {
-            const element = document.createElement('button');
-            element.type = 'button';
-            element.textContent = label;
-            element.style.cssText = 'border:1px solid #0b7a3d;border-radius:10px;padding:10px;background:#fff;color:#0b7a3d;font-weight:700;';
-            element.addEventListener('click', callback);
-            return element;
-        }
-        actions.append(button('Edit points', function () {
-            send({ type: 'dirty' });
-            document.getElementById('btn-edit-mode').click();
-            document.getElementById('btn-vertex-tool').click();
-        }));
-        actions.append(button('Undo', function () {
-            send({ type: 'dirty' });
-            if (typeof undoLastChange === 'function') undoLastChange();
-        }));
-
-        const check = document.createElement('button');
-        check.type = 'button';
-        check.textContent = 'Check boundary';
-        check.style.cssText = 'border:1px solid #0b7a3d;border-radius:12px;padding:12px 14px;background:#fff;color:#0b7a3d;font-weight:700;';
-        check.addEventListener('click', async function () {
-            try {
-                const report = await runChecks();
-                if (typeof showErrorNotification === 'function') {
-                    showErrorNotification(
-                        report.valid ? 'Boundary check passed.' : 'Review the reported boundary issues.',
-                        report.valid ? 'green' : 'amber'
-                    );
-                }
-            } catch (error) {
-                send({ type: 'validation', valid: false, issues: [error.message || 'Unable to check the boundary.'] });
-            }
-        });
-
-        const apply = document.createElement('button');
-        apply.type = 'button';
-        apply.textContent = 'Apply boundary';
-        apply.style.cssText = 'border:0;border-radius:12px;padding:12px 14px;background:#0b7a3d;color:#fff;font-weight:700;';
-        apply.addEventListener('click', async function () {
-            try {
-                const report = await runChecks();
-                if (!report.valid) return;
-                const coordinates = currentBoundary();
-                if (JSON.stringify(coordinates) !== report.signature) throw new Error('The boundary changed. Please check again.');
-                send({ type: 'apply', coordinates: coordinates, signature: report.signature });
-            } catch (error) {
-                send({ type: 'validation', valid: false, issues: [error.message || 'Unable to apply the boundary.'] });
-            }
-        });
-        actions.append(check, apply);
-        document.body.appendChild(actions);
-        document.addEventListener('pointerdown', function (event) {
-            if (!actions.contains(event.target)) send({ type: 'dirty' });
-        });
-    }
+    controls.view.addEventListener('click', function () { setMode(false); });
+    document.getElementById('show-license').addEventListener('click', function () {
+        document.getElementById('license-dialog').showModal();
+    });
+    controls.edit.addEventListener('click', function () { setMode(true); });
+    controls.undo.addEventListener('click', function () {
+        if (!history.length) return;
+        points = history.pop();
+        selected = null;
+        dirty();
+        render();
+    });
+    controls['remove-corner'].addEventListener('click', function () {
+        if (selected === null || points.length <= 3) return;
+        snapshot();
+        points.splice(selected, 1);
+        selected = null;
+        render();
+    });
+    controls.check.addEventListener('click', check);
+    controls.apply.addEventListener('click', function () {
+        if (dragging || !checkedSignature || JSON.stringify(rules.closedRing(points)) !== checkedSignature) return;
+        const report = check();
+        if (report.valid) send({ type: 'apply', coordinates: rules.closedRing(points), signature: report.signature });
+    });
+    controls['map-background'].addEventListener('change', function () {
+        map.removeLayer(background);
+        background = backgrounds[controls['map-background'].value];
+        controls['map-notice'].hidden = true;
+        background.addTo(map);
+    });
+    // Only boundary mutations invalidate validation; panning and map-layer changes do not.
+    map.on('zoomend', function () { if (editing && !dragging) render(); });
+    const observer = new ResizeObserver(function () { map.invalidateSize({ pan: false }); });
+    observer.observe(document.getElementById('map'));
+    window.addEventListener('pagehide', function () { observer.disconnect(); }, { once: true });
 
     window.CopraFarmBoundaryEditor = {
         loadExisting: function (coordinates) {
-            const featureCollection = mobileFeatureCollection(coordinates);
-            if (typeof hideWelcomeOverlay === 'function') hideWelcomeOverlay();
-            if (!map && typeof initializeMap === 'function') initializeMap();
-            if (typeof processGeoJSON !== 'function') {
-                throw new Error('GeoRoots Editor is not ready yet.');
-            }
-            processGeoJSON(featureCollection);
-            setTimeout(function () {
-                try {
-                    const bounds = L.polygon(featureCollection.features[0].geometry.coordinates[0]
-                        .map(function (point) { return [point[1], point[0]]; })).getBounds();
-                    if (map) map.fitBounds(bounds, { padding: [24, 24] });
-                } catch (_) {}
-            }, 100);
+            points = rules.openRing(coordinates);
+            history = [];
+            checkedSignature = null;
+            editing = false;
+            selected = null;
+            render();
+            status(hint());
+            send({ type: 'dirty' });
+            requestAnimationFrame(function () {
+                map.invalidateSize({ pan: false });
+                map.fitBounds(polygon.getBounds(), { padding: [36, 36], maxZoom: 18, animate: false });
+            });
         },
-        check: runChecks
+        check: check
     };
-
-    addMobileActions();
+    updateButtons();
 })();
