@@ -4,7 +4,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/models/wareh
 import 'package:copramis_tool/app/features/certification_offline_v2/views/widgets/registration_stepper/producer_farm_step.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/views/widgets/registration_stepper/reference_option.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/views/widgets/registration_stepper/warehouse_step.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegistrationSiteStep extends StatelessWidget {
   const RegistrationSiteStep({

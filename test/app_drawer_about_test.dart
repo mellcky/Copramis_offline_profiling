@@ -2,7 +2,7 @@ import 'package:copramis_tool/app/core/providers/app_info_provider.dart';
 import 'package:copramis_tool/app/core/providers/internet_status_stream_provider.dart';
 import 'package:copramis_tool/app/core/providers/sync_providers.dart';
 import 'package:copramis_tool/app/shared/widgets/app_drawer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:copramis_tool/app/shared/widgets/buttons/shared_button.dart';
 
 /// Submit button container for details step

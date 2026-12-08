@@ -4,7 +4,7 @@ import 'package:copramis_tool/app/features/dashboard/views/widgets/certification
 import 'package:copramis_tool/app/features/dashboard/views/widgets/certification_draft_media_viewer.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/certification_draft_reference_names.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/certification_draft_status_badge.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CertificationDraftDetailsSheet extends StatelessWidget {
   const CertificationDraftDetailsSheet({

@@ -6,7 +6,7 @@ import 'package:copramis_tool/app/features/grower_registration/views/widgets/far
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// One-farm GeoRoots Editor review. The Flutter draft remains the only

@@ -5,7 +5,7 @@ import 'package:copramis_tool/app/features/grower_registration/views/widgets/loc
 import 'package:copramis_tool/app/shared/widgets/buttons/shared_button.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/custom_text_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/standard_dropdown_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Captures `WarehousePatch.rows` with the same reusable controls as farms.
 class WarehouseStep extends StatefulWidget {

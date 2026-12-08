@@ -10,7 +10,7 @@ import 'package:copramis_tool/app/shared/widgets/forms/custom_text_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/multi_select_dropdown_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/shake_widget.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/standard_dropdown_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Captures one or more farms using the v2 `ProducerPatch.farms` contract.
 class ProducerFarmStep extends StatefulWidget {

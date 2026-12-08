@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Drag handle widget - displayed ABOVE the sheet (outside)
 ///  SheetDragHandle

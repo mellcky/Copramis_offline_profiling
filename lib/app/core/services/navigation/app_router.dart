@@ -21,7 +21,7 @@ import 'package:copramis_tool/app/features/settings/views/pages/settings_page.da
 import 'package:copramis_tool/app/features/error_resolution/views/pages/error_resolution_page.dart';
 import 'package:copramis_tool/app/features/error_resolution/views/pages/failed_growers_page.dart';
 import 'package:copramis_tool/app/features/error_resolution/views/pages/grower_fix_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

@@ -5,7 +5,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/views/widget
 import 'package:copramis_tool/app/shared/widgets/forms/custom_text_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/multi_select_dropdown_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/standard_dropdown_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// Renders one operation ATTRIBUTE from its v2 `dataType` contract.

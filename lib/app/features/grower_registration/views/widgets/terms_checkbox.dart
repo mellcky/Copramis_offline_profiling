@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:copramis_tool/app/core/themes/app_colors.dart';
 
 /// Terms and conditions checkbox widget

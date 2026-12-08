@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable loading indicator widget with custom color
 class CustomLoadingIndicator extends StatelessWidget {

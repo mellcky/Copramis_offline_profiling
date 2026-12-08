@@ -7,7 +7,7 @@ import 'package:copramis_tool/app/shared/widgets/buttons/shared_button.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/custom_text_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/document_upload_field.dart';
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FarmBoundaryCaptureValue {
   const FarmBoundaryCaptureValue({

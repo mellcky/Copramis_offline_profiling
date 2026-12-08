@@ -3,7 +3,7 @@ import 'package:copramis_tool/app/features/dashboard/providers/dashboard_provide
 import 'package:copramis_tool/app/features/dashboard/views/widgets/dashboard_empty_state.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/grower_card.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/grower_detail_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DashboardLegacyRegistrationList extends ConsumerWidget {

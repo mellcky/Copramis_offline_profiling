@@ -12,7 +12,7 @@ import 'package:copramis_tool/app/features/dashboard/views/widgets/certification
 import 'package:copramis_tool/app/features/dashboard/views/widgets/dashboard_shell.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/logout_confirmation_sheet.dart';
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Section title with consistent styling
 class FormSectionTitle extends StatelessWidget {

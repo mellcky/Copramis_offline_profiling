@@ -6,7 +6,7 @@ import 'package:copramis_tool/app/core/views/widgets/device_security_gate.dart';
 import 'package:copramis_tool/app/core/themes/app_theme.dart';
 import 'package:copramis_tool/app/core/views/widgets/app_lifecycle_observer.dart';
 import 'package:copramis_tool/app/shared/services/map_tile_cache_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

@@ -2,7 +2,7 @@
 /// Modern chip-based display with expand/collapse
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/themes/app_theme.dart';
 import '../../../../shared/widgets/modals/confirmation_dialog.dart';
 import 'saved_farm_model.dart';

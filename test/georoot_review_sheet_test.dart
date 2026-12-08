@@ -4,7 +4,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/georoot/doma
 import 'package:copramis_tool/app/features/certification_offline_v2/georoot/review/georoot_editor_review.dart';
 import 'package:copramis_tool/app/features/grower_registration/views/widgets/farm_boundary_card.dart';
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The fake implements the same platform boundary used by webview_flutter.
 // ignore: depend_on_referenced_packages

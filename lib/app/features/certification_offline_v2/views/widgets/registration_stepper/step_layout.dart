@@ -1,7 +1,7 @@
 import 'package:copramis_tool/app/core/themes/app_colors.dart';
 import 'package:copramis_tool/app/core/themes/app_theme.dart';
 import 'package:copramis_tool/app/shared/widgets/buttons/shared_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegistrationStepProgress extends StatelessWidget {
   const RegistrationStepProgress({super.key, required this.current});

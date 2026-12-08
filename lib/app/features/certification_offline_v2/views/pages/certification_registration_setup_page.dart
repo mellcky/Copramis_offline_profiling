@@ -15,7 +15,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/views/widget
 import 'package:copramis_tool/app/features/certification_offline_v2/views/widgets/registration_stepper/step_layout.dart';
 import 'package:copramis_tool/app/shared/state/stepper_state.dart';
 import 'package:copramis_tool/app/shared/widgets/navigation/horizontal_stepper_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Coordinates the registration stepper; individual steps live in focused widgets.

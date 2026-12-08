@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:copramis_tool/app/core/config/environment_config.dart';
 import 'package:copramis_tool/app/core/services/storage/secure_storage_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:copramis_tool/app/core/services/sync/push_sync_manager.dart'
     as push;

@@ -1,7 +1,7 @@
 import 'package:copramis_tool/app/features/certification_offline_v2/models/offline_operation.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/certification_draft_card.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/dashboard_empty_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CertificationDraftList extends StatelessWidget {
   const CertificationDraftList({

@@ -5,7 +5,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/models/offli
 import 'package:copramis_tool/app/features/certification_offline_v2/repositories/certification_v2_local_repository.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/repositories/certification_v2_sync_repository.dart';
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Notifies dashboard surfaces after the active operation changes.
 final certificationOperationChanged = ValueNotifier<int>(0);

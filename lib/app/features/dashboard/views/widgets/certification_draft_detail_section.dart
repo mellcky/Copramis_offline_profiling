@@ -1,5 +1,5 @@
 import 'package:copramis_tool/app/core/themes/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CertificationDraftDetailSection {
   const CertificationDraftDetailSection(this.title, this.rows);

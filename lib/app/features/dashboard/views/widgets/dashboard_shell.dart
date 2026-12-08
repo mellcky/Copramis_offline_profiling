@@ -15,7 +15,7 @@ import 'package:copramis_tool/app/features/dashboard/views/widgets/dashboard_sta
 import 'package:copramis_tool/app/features/dashboard/views/widgets/dashboard_sync_section.dart';
 import 'package:copramis_tool/app/shared/widgets/app_drawer.dart';
 import 'package:copramis_tool/app/shared/widgets/workspace_switch_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DashboardShell extends ConsumerWidget {

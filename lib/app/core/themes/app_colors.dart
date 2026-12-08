@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App Colors based on the COPRAMIS design system
 /// Matches copramis_mobile color scheme for consistency

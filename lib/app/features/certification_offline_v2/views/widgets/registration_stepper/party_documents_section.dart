@@ -2,7 +2,7 @@ import 'package:copramis_tool/app/core/services/file/file_upload_service.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/models/party_document_requirement.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/document_upload_field.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/shake_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PartyDocumentsSection extends StatelessWidget {
   const PartyDocumentsSection({

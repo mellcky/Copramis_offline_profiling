@@ -1,7 +1,7 @@
 import 'package:copramis_tool/app/core/services/device_security/device_security_service.dart';
 import 'package:copramis_tool/app/core/views/widgets/device_security_gate.dart';
 import 'package:copramis_tool/app/shared/widgets/buttons/shared_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

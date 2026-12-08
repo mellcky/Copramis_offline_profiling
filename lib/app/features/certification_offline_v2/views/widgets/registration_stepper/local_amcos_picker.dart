@@ -2,7 +2,7 @@ import 'package:copramis_tool/app/features/certification_offline_v2/repositories
 import 'package:copramis_tool/app/features/certification_offline_v2/views/widgets/registration_stepper/reference_option.dart';
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
 import 'package:copramis_tool/app/shared/widgets/forms/shake_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A local-only search picker for the operation's cached AMCOS catalogue.
 class LocalAmcosPicker extends StatelessWidget {
