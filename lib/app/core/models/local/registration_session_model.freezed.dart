@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'registration_session_model.dart';
@@ -9,6 +9,7 @@ part of 'registration_session_model.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -37,16 +38,21 @@ $RegistrationSessionModelCopyWith<RegistrationSessionModel> get copyWith => _$Re
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegistrationSessionModel&&(identical(other.id, id) || other.id == id)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.agentId, agentId) || other.agentId == agentId)&&(identical(other.certificateId, certificateId) || other.certificateId == certificateId)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalRegistrations, totalRegistrations) || other.totalRegistrations == totalRegistrations)&&(identical(other.syncedCount, syncedCount) || other.syncedCount == syncedCount)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt));
+  final _this = this as RegistrationSessionModel;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegistrationSessionModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.agentId, _this.agentId) || other.agentId == _this.agentId)&&(identical(other.certificateId, _this.certificateId) || other.certificateId == _this.certificateId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.totalRegistrations, _this.totalRegistrations) || other.totalRegistrations == _this.totalRegistrations)&&(identical(other.syncedCount, _this.syncedCount) || other.syncedCount == _this.syncedCount)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,sessionId,agentId,certificateId,status,totalRegistrations,syncedCount,startedAt,completedAt);
+int get hashCode {
+  final _this = this as RegistrationSessionModel;
+  return Object.hash(runtimeType,_this.id,_this.sessionId,_this.agentId,_this.certificateId,_this.status,_this.totalRegistrations,_this.syncedCount,_this.startedAt,_this.completedAt);
+}
 
 @override
 String toString() {
-  return 'RegistrationSessionModel(id: $id, sessionId: $sessionId, agentId: $agentId, certificateId: $certificateId, status: $status, totalRegistrations: $totalRegistrations, syncedCount: $syncedCount, startedAt: $startedAt, completedAt: $completedAt)';
+  final _this = this as RegistrationSessionModel;
+  return 'RegistrationSessionModel(id: ${_this.id}, sessionId: ${_this.sessionId}, agentId: ${_this.agentId}, certificateId: ${_this.certificateId}, status: ${_this.status}, totalRegistrations: ${_this.totalRegistrations}, syncedCount: ${_this.syncedCount}, startedAt: ${_this.startedAt}, completedAt: ${_this.completedAt})';
 }
 
 
@@ -75,7 +81,7 @@ class _$RegistrationSessionModelCopyWithImpl<$Res>
 /// Create a copy of RegistrationSessionModel
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? sessionId = null,Object? agentId = freezed,Object? certificateId = freezed,Object? status = null,Object? totalRegistrations = null,Object? syncedCount = null,Object? startedAt = freezed,Object? completedAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(RegistrationSessionModel(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as String,agentId: freezed == agentId ? _self.agentId : agentId // ignore: cast_nullable_to_non_nullable
@@ -255,16 +261,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegistrationSessionModel&&(identical(other.id, id) || other.id == id)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.agentId, agentId) || other.agentId == agentId)&&(identical(other.certificateId, certificateId) || other.certificateId == certificateId)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalRegistrations, totalRegistrations) || other.totalRegistrations == totalRegistrations)&&(identical(other.syncedCount, syncedCount) || other.syncedCount == syncedCount)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegistrationSessionModel&&(identical(other.id, id) || other.id == id)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.agentId, agentId) || other.agentId == agentId)&&(identical(other.certificateId, certificateId) || other.certificateId == certificateId)&&(identical(other.status, status) || other.status == status)&&(identical(other.totalRegistrations, totalRegistrations) || other.totalRegistrations == totalRegistrations)&&(identical(other.syncedCount, syncedCount) || other.syncedCount == syncedCount)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,sessionId,agentId,certificateId,status,totalRegistrations,syncedCount,startedAt,completedAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,sessionId,agentId,certificateId,status,totalRegistrations,syncedCount,startedAt,completedAt);
+}
 
 @override
 String toString() {
-  return 'RegistrationSessionModel(id: $id, sessionId: $sessionId, agentId: $agentId, certificateId: $certificateId, status: $status, totalRegistrations: $totalRegistrations, syncedCount: $syncedCount, startedAt: $startedAt, completedAt: $completedAt)';
+    return 'RegistrationSessionModel(id: $id, sessionId: $sessionId, agentId: $agentId, certificateId: $certificateId, status: $status, totalRegistrations: $totalRegistrations, syncedCount: $syncedCount, startedAt: $startedAt, completedAt: $completedAt)';
 }
 
 

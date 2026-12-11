@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'id_mapping_model.dart';
@@ -9,6 +9,7 @@ part of 'id_mapping_model.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -36,16 +37,21 @@ $IdMappingModelCopyWith<IdMappingModel> get copyWith => _$IdMappingModelCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IdMappingModel&&(identical(other.id, id) || other.id == id)&&(identical(other.localId, localId) || other.localId == localId)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityLocalPk, entityLocalPk) || other.entityLocalPk == entityLocalPk)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  final _this = this as IdMappingModel;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IdMappingModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.localId, _this.localId) || other.localId == _this.localId)&&(identical(other.serverId, _this.serverId) || other.serverId == _this.serverId)&&(identical(other.entityType, _this.entityType) || other.entityType == _this.entityType)&&(identical(other.entityLocalPk, _this.entityLocalPk) || other.entityLocalPk == _this.entityLocalPk)&&(identical(other.syncStatus, _this.syncStatus) || other.syncStatus == _this.syncStatus)&&(identical(other.syncedAt, _this.syncedAt) || other.syncedAt == _this.syncedAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,localId,serverId,entityType,entityLocalPk,syncStatus,syncedAt,createdAt);
+int get hashCode {
+  final _this = this as IdMappingModel;
+  return Object.hash(runtimeType,_this.id,_this.localId,_this.serverId,_this.entityType,_this.entityLocalPk,_this.syncStatus,_this.syncedAt,_this.createdAt);
+}
 
 @override
 String toString() {
-  return 'IdMappingModel(id: $id, localId: $localId, serverId: $serverId, entityType: $entityType, entityLocalPk: $entityLocalPk, syncStatus: $syncStatus, syncedAt: $syncedAt, createdAt: $createdAt)';
+  final _this = this as IdMappingModel;
+  return 'IdMappingModel(id: ${_this.id}, localId: ${_this.localId}, serverId: ${_this.serverId}, entityType: ${_this.entityType}, entityLocalPk: ${_this.entityLocalPk}, syncStatus: ${_this.syncStatus}, syncedAt: ${_this.syncedAt}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -74,7 +80,7 @@ class _$IdMappingModelCopyWithImpl<$Res>
 /// Create a copy of IdMappingModel
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? localId = null,Object? serverId = freezed,Object? entityType = null,Object? entityLocalPk = null,Object? syncStatus = null,Object? syncedAt = freezed,Object? createdAt = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IdMappingModel(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,localId: null == localId ? _self.localId : localId // ignore: cast_nullable_to_non_nullable
 as String,serverId: freezed == serverId ? _self.serverId : serverId // ignore: cast_nullable_to_non_nullable
@@ -251,16 +257,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IdMappingModel&&(identical(other.id, id) || other.id == id)&&(identical(other.localId, localId) || other.localId == localId)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityLocalPk, entityLocalPk) || other.entityLocalPk == entityLocalPk)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IdMappingModel&&(identical(other.id, id) || other.id == id)&&(identical(other.localId, localId) || other.localId == localId)&&(identical(other.serverId, serverId) || other.serverId == serverId)&&(identical(other.entityType, entityType) || other.entityType == entityType)&&(identical(other.entityLocalPk, entityLocalPk) || other.entityLocalPk == entityLocalPk)&&(identical(other.syncStatus, syncStatus) || other.syncStatus == syncStatus)&&(identical(other.syncedAt, syncedAt) || other.syncedAt == syncedAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,localId,serverId,entityType,entityLocalPk,syncStatus,syncedAt,createdAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,localId,serverId,entityType,entityLocalPk,syncStatus,syncedAt,createdAt);
+}
 
 @override
 String toString() {
-  return 'IdMappingModel(id: $id, localId: $localId, serverId: $serverId, entityType: $entityType, entityLocalPk: $entityLocalPk, syncStatus: $syncStatus, syncedAt: $syncedAt, createdAt: $createdAt)';
+    return 'IdMappingModel(id: $id, localId: $localId, serverId: $serverId, entityType: $entityType, entityLocalPk: $entityLocalPk, syncStatus: $syncStatus, syncedAt: $syncedAt, createdAt: $createdAt)';
 }
 
 

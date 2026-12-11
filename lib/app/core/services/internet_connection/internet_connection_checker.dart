@@ -32,12 +32,11 @@ class InternetCheckOption {
 /// 3. Retry logic with reconnecting state
 class InternetConnectionChecker {
   InternetConnectionChecker.createInstance({
-    required Duration checkInterval,
+    required this._checkInterval,
     required List<InternetCheckOption> options,
     this.retryDelay = const Duration(seconds: 2),
     this.maxRetries = 1,
-  }) : _checkInterval = checkInterval,
-       _internetCheckOptions = options {
+  }) : _internetCheckOptions = options {
     _statusStreamController.onListen = _startListening;
     _statusStreamController.onCancel = _stopListening;
   }

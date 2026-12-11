@@ -1,3 +1,5 @@
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
+
 allprojects {
     repositories {
         google()
@@ -14,6 +16,15 @@ rootProject.layout.buildDirectory.value(newBuildDir)
 subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
+
+    plugins.withId("com.android.library") {
+        extensions.configure<LibraryAndroidComponentsExtension> {
+            finalizeDsl { android ->
+                // Plugin libraries must meet their dependencies' compile SDK requirements.
+                android.compileSdk = maxOf(android.compileSdk ?: 0, 36)
+            }
+        }
+    }
 }
 subprojects {
     project.evaluationDependsOn(":app")

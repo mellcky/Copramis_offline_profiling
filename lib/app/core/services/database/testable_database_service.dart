@@ -12,10 +12,9 @@ class TestableDatabaseService {
 
   /// Creates a testable database service.
   ///
-  /// If [databasePath] is null, uses in-memory database (':memory:').
+  /// If [_databasePath] is null, uses in-memory database (':memory:').
   /// Pass a file path for persistent storage.
-  TestableDatabaseService({String? databasePath})
-    : _databasePath = databasePath;
+  TestableDatabaseService({this._databasePath});
 
   /// Factory constructor for in-memory testing.
   factory TestableDatabaseService.inMemory() {

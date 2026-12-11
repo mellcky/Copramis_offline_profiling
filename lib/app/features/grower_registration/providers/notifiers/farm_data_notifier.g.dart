@@ -11,13 +11,13 @@ part of 'farm_data_notifier.dart';
 /// Farm data provider
 
 @ProviderFor(FarmDataNotifier)
-const farmDataProvider = FarmDataNotifierProvider._();
+final farmDataProvider = FarmDataNotifierProvider._();
 
 /// Farm data provider
 final class FarmDataNotifierProvider
     extends $NotifierProvider<FarmDataNotifier, FarmData> {
   /// Farm data provider
-  const FarmDataNotifierProvider._()
+  FarmDataNotifierProvider._()
     : super(
         from: null,
         argument: null,
@@ -52,8 +52,7 @@ abstract class _$FarmDataNotifier extends $Notifier<FarmData> {
   FarmData build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<FarmData, FarmData>;
     final element =
         ref.element
@@ -63,6 +62,6 @@ abstract class _$FarmDataNotifier extends $Notifier<FarmData> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

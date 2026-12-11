@@ -11,13 +11,13 @@ part of 'details_data_notifier.dart';
 /// Details data provider
 
 @ProviderFor(DetailsDataNotifier)
-const detailsDataProvider = DetailsDataNotifierProvider._();
+final detailsDataProvider = DetailsDataNotifierProvider._();
 
 /// Details data provider
 final class DetailsDataNotifierProvider
     extends $NotifierProvider<DetailsDataNotifier, DetailsData> {
   /// Details data provider
-  const DetailsDataNotifierProvider._()
+  DetailsDataNotifierProvider._()
     : super(
         from: null,
         argument: null,
@@ -53,8 +53,7 @@ abstract class _$DetailsDataNotifier extends $Notifier<DetailsData> {
   DetailsData build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<DetailsData, DetailsData>;
     final element =
         ref.element
@@ -64,6 +63,6 @@ abstract class _$DetailsDataNotifier extends $Notifier<DetailsData> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

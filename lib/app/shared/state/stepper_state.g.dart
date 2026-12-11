@@ -11,13 +11,13 @@ part of 'stepper_state.dart';
 /// Notifier for managing stepper state
 
 @ProviderFor(StepperNotifier)
-const stepperProvider = StepperNotifierProvider._();
+final stepperProvider = StepperNotifierProvider._();
 
 /// Notifier for managing stepper state
 final class StepperNotifierProvider
     extends $NotifierProvider<StepperNotifier, StepperState> {
   /// Notifier for managing stepper state
-  const StepperNotifierProvider._()
+  StepperNotifierProvider._()
     : super(
         from: null,
         argument: null,
@@ -52,8 +52,7 @@ abstract class _$StepperNotifier extends $Notifier<StepperState> {
   StepperState build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<StepperState, StepperState>;
     final element =
         ref.element
@@ -63,6 +62,6 @@ abstract class _$StepperNotifier extends $Notifier<StepperState> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

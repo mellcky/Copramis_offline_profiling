@@ -87,11 +87,10 @@ abstract interface class DeviceSecurityChecker {
 
 class DeviceSecurityService implements DeviceSecurityChecker {
   DeviceSecurityService({
-    MethodChannel channel = const MethodChannel(_channelName),
+    this._channel = const MethodChannel(_channelName),
     TargetPlatform? platform,
     bool? enforcementEnabled,
-  }) : _channel = channel,
-       _platform = platform ?? defaultTargetPlatform,
+  }) : _platform = platform ?? defaultTargetPlatform,
        _enforcementEnabled =
            enforcementEnabled ??
            (kReleaseMode || _forceDeviceSecurityForTesting);

@@ -232,7 +232,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   bool _isLoadingLocation = true;
   bool _isWarmingUp = false;
   String? _error;
-  String? _proximityWarning;
   bool _reviewing = false;
   bool _followUser = true;
   Position? _lastStreamPosition;
@@ -430,8 +429,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   }
 
   void _addCapturedPoint(double latitude, double longitude) {
-    final nearby = widget.onReview != null && _points.any((point) =>
-        Geolocator.distanceBetween(latitude, longitude, point.latitude, point.longitude) < 3);
     final newPoint = BoundaryPoint(
       latitude: latitude,
       longitude: longitude,
@@ -439,9 +436,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
     );
     setState(() {
       _points.add(newPoint);
-      _proximityWarning = nearby
-          ? 'This point is within 3 metres of another point. Check for an accidental repeat.'
-          : null;
       _currentLocation = LatLng(latitude, longitude);
     });
     _mapController.move(_currentLocation!, _mapController.camera.zoom);
@@ -450,7 +444,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   void _undoLastPoint() {
     if (_points.isEmpty) return;
     HapticFeedback.lightImpact();
-    setState(() { _points.removeLast(); _proximityWarning = null; });
+    setState(() => _points.removeLast());
   }
 
   bool get _isValid => _points.length >= 3;
@@ -613,11 +607,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
       sub = null;
       icon = Icons.gps_fixed;
       color = Colors.blue;
-    } else if (_proximityWarning != null && widget.onReview != null) {
-      message = 'Points are very close';
-      sub = _proximityWarning;
-      icon = Icons.warning_amber_rounded;
-      color = Colors.orange;
     } else if (_isValid) {
       message = widget.onReview == null ? 'Boundary captured!' : 'Ready for boundary review';
       sub = widget.onReview == null
@@ -690,13 +679,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
                           color: Colors.grey.shade600,
                         ),
                       ),
-                    ],
-                    if (widget.onReview != null) ...[
-                      const SizedBox(height: 2),
-                      Text(_currentAccuracy > 0
-                          ? 'GPS accuracy: ±${_currentAccuracy.toStringAsFixed(1)} m'
-                          : 'GPS accuracy unavailable',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                     ],
                   ],
                 ),
@@ -864,11 +846,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   Future<void> _saveBoundary() async {
     var points = List<BoundaryPoint>.of(_points);
     if (widget.onReview != null) {
-      final distinct = points.map((p) => '${p.latitude},${p.longitude}').toSet();
-      if (distinct.length < 3) {
-        setState(() => _error = 'Capture at least three distinct corners before review.');
-        return;
-      }
       setState(() { _reviewing = true; _error = null; });
       try {
         final reviewed = await widget.onReview!(points);

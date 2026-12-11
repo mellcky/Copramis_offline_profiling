@@ -11,13 +11,13 @@ part of 'profile_data_notifier.dart';
 /// Profile data provider
 
 @ProviderFor(ProfileDataNotifier)
-const profileDataProvider = ProfileDataNotifierProvider._();
+final profileDataProvider = ProfileDataNotifierProvider._();
 
 /// Profile data provider
 final class ProfileDataNotifierProvider
     extends $NotifierProvider<ProfileDataNotifier, ProfileData> {
   /// Profile data provider
-  const ProfileDataNotifierProvider._()
+  ProfileDataNotifierProvider._()
     : super(
         from: null,
         argument: null,
@@ -53,8 +53,7 @@ abstract class _$ProfileDataNotifier extends $Notifier<ProfileData> {
   ProfileData build();
   @$mustCallSuper
   @override
-  void runBuild() {
-    final created = build();
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ProfileData, ProfileData>;
     final element =
         ref.element
@@ -64,6 +63,6 @@ abstract class _$ProfileDataNotifier extends $Notifier<ProfileData> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    return element.handleCreate(ref, build);
   }
 }

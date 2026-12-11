@@ -38,11 +38,11 @@ void main() {
 
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('COPRAMIS Profiling'), findsOneWidget);
+    expect(find.text('COPRA MIS Profiling'), findsOneWidget);
     expect(
       find.text(
         'Version 1.2.3\n\n'
-        'COPRAMIS Offline-first profiling and registration tool for field agents.',
+        'COPRA MIS Offline-first profiling and registration tool for field agents.',
       ),
       findsOneWidget,
     );

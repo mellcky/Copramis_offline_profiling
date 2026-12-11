@@ -148,7 +148,7 @@
 
     window.CopraFarmBoundaryEditor = {
         loadExisting: function (coordinates) {
-            points = rules.openRing(coordinates);
+            points = rules.capturedPoints(coordinates);
             history = [];
             checkedSignature = null;
             editing = false;

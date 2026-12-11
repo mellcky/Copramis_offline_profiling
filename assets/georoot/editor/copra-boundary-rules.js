@@ -10,11 +10,13 @@
         return left[0] === right[0] && left[1] === right[1];
     }
 
-    function openRing(coordinates) {
+    // Loading is deliberately permissive: captured repeats must remain editable.
+    // Geometric validity belongs to Check/Apply, after capture has finished.
+    function capturedPoints(coordinates) {
         if (!Array.isArray(coordinates) || coordinates.length < 3) {
             throw new Error('A farm boundary needs at least three corners.');
         }
-        const points = coordinates.map(function (point) {
+        return coordinates.map(function (point) {
             if (!Array.isArray(point) || point.length < 2 ||
                 !Number.isFinite(point[0]) || !Number.isFinite(point[1]) ||
                 Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90) {
@@ -22,6 +24,10 @@
             }
             return [point[0], point[1]];
         });
+    }
+
+    function openRing(coordinates) {
+        const points = capturedPoints(coordinates);
         if (same(points[0], points[points.length - 1])) points.pop();
         if (new Set(points.map(function (point) { return point.join(','); })).size < 3) {
             throw new Error('A farm boundary needs at least three distinct corners.');
@@ -58,5 +64,5 @@
         }
     }
 
-    return { openRing: openRing, closedRing: closedRing, validate: validate };
+    return { capturedPoints: capturedPoints, openRing: openRing, closedRing: closedRing, validate: validate };
 });

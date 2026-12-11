@@ -41,6 +41,12 @@ test('rejects invalid coordinates, too few distinct corners, duplicates, zero ar
     });
 });
 
+test('captured repeats load unchanged for review but fail boundary validation', () => {
+    const repeated = [square[0], square[0], square[0]];
+    assert.deepEqual(rules.capturedPoints(repeated), repeated);
+    assert.equal(rules.validate(repeated, turf).valid, false);
+});
+
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (_) { /* Optional browser dependency. */ }
 
@@ -118,6 +124,13 @@ test('mobile editor: offline layout, edit/add/remove/drag, validation, undo, app
     await page.locator('#check').click();
     assert.equal(await page.locator('#apply').isDisabled(), true);
     assert.match(await page.locator('#boundary-status').textContent(), /crosses itself/);
+    await page.evaluate(() => window.CopraFarmBoundaryEditor.loadExisting([[35, -6], [35, -6], [35, -6]]));
+    assert.equal(await page.locator('#check').isEnabled(), true, 'captured repeats can reach review');
+    await page.locator('#check').click();
+    assert.equal(await page.locator('#apply').isDisabled(), true);
+    assert.match(await page.locator('#boundary-status').textContent(), /distinct corners/);
+    await page.locator('#edit').click();
+    assert.equal(await page.locator('.corner-dot').count(), 3, 'invalid captured corners remain editable');
     await page.evaluate((points) => window.CopraFarmBoundaryEditor.loadExisting(points), square);
     assert.equal(await page.locator('#undo').isDisabled(), true);
     assert.equal(await page.locator('#apply').isDisabled(), true);
