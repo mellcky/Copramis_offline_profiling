@@ -45,6 +45,30 @@ test('captured repeats load unchanged for review but fail boundary validation', 
     const repeated = [square[0], square[0], square[0]];
     assert.deepEqual(rules.capturedPoints(repeated), repeated);
     assert.equal(rules.validate(repeated, turf).valid, false);
+    assert.throws(() => rules.closedRing(repeated), /3 captured points represent only 1 distinct location/);
+});
+
+test('stationary capture reports duplicates, captured count, distinct locations, and zero area', () => {
+    const report = rules.validate(Array.from({ length: 5 }, () => square[0].slice()), turf);
+    assert.equal(report.valid, false);
+    assert.equal(report.capturedPointCount, 5);
+    assert.equal(report.distinctLocationCount, 1);
+    assert.equal(report.areaSquareMeters, 0);
+    assert.deepEqual(report.duplicatePointGroups, [[1, 2, 3, 4, 5]]);
+    assert.match(report.issues[0], /Duplicate points detected: points 1, 2, 3, 4, 5 repeat the same location/);
+    assert.match(report.issues.join('\n'), /5 points were captured.*only 1 distinct location/);
+    assert.match(report.issues.join('\n'), /no farm area/);
+    assert.doesNotMatch(report.issues.join('\n'), /needs at least three/);
+});
+
+test('identifies separate duplicate groups and preserves legitimate closing coordinates', () => {
+    const report = rules.validate([square[0], square[0], square[1], square[1], square[0]], turf);
+    assert.equal(report.valid, false);
+    assert.equal(report.capturedPointCount, 5);
+    assert.equal(report.distinctLocationCount, 2);
+    assert.deepEqual(report.duplicatePointGroups, [[1, 2, 5], [3, 4]]);
+    assert.equal(rules.validate([...square, square[0]], turf).valid, true);
+    assert.equal(rules.validate([square[0], ...square], turf).valid, false);
 });
 
 let chromium;
@@ -64,6 +88,8 @@ test('mobile editor: offline layout, edit/add/remove/drag, validation, undo, app
     await page.goto(pathToFileURL(path.join(root, 'georoots-editor.html')).href);
     await page.evaluate((points) => window.CopraFarmBoundaryEditor.loadExisting(points), square);
     await page.waitForSelector('.leaflet-interactive');
+    assert.equal(await page.locator('.review-point').count(), 4, 'captured corners are visible immediately in View mode');
+    assert.equal(await page.locator('#boundary-summary').textContent(), '4 captured points');
     assert.equal(await page.locator('#apply').isDisabled(), true);
     assert.equal(await page.locator('input[type=file], #btn-export, #propertiesModal, #btn-add-polygon, #autoCleanModal').count(), 0);
     await page.locator('#check').click();
@@ -125,12 +151,36 @@ test('mobile editor: offline layout, edit/add/remove/drag, validation, undo, app
     assert.equal(await page.locator('#apply').isDisabled(), true);
     assert.match(await page.locator('#boundary-status').textContent(), /crosses itself/);
     await page.evaluate(() => window.CopraFarmBoundaryEditor.loadExisting([[35, -6], [35, -6], [35, -6]]));
+    assert.equal(await page.locator('.review-point.overlapping').textContent(), '\u00d73', 'coincident points show a visible overlap count in View mode');
+    assert.match(await page.locator('#boundary-status').textContent(), /overlap on the map/);
+    const visiblePoint = await page.locator('.review-point.overlapping').boundingBox();
+    const mapBox = await page.locator('#map').boundingBox();
+    assert.ok(visiblePoint && visiblePoint.x >= mapBox.x && visiblePoint.y >= mapBox.y && visiblePoint.x + visiblePoint.width <= mapBox.x + mapBox.width && visiblePoint.y + visiblePoint.height <= mapBox.y + mapBox.height, 'coincident captured points are centered inside the map');
     assert.equal(await page.locator('#check').isEnabled(), true, 'captured repeats can reach review');
     await page.locator('#check').click();
     assert.equal(await page.locator('#apply').isDisabled(), true);
-    assert.match(await page.locator('#boundary-status').textContent(), /distinct corners/);
+    assert.match(await page.locator('#boundary-status').textContent(), /Duplicate points detected: points 1, 2, 3 repeat the same location/);
+    assert.match(await page.locator('#boundary-status').textContent(), /3 points were captured.*only 1 distinct location/);
     await page.locator('#edit').click();
     assert.equal(await page.locator('.corner-dot').count(), 3, 'invalid captured corners remain editable');
+    await page.evaluate(() => window.CopraFarmBoundaryEditor.loadExisting([[35, -6], [35.00002, -6], [35.00002, -6.00002]]));
+    await page.waitForFunction(() => document.querySelector('path.leaflet-interactive').getBoundingClientRect().width > 40);
+    assert.equal(await page.locator('.review-point').count(), 3, 'nearby distinct corners remain visible at a closer zoom');
+
+    // A modal WebView can receive coordinates before its final size is known.
+    await page.evaluate(() => {
+        document.querySelector('#editor').style.height = '0px';
+        window.CopraFarmBoundaryEditor.loadExisting([[40, -10], [40.002, -10], [40.002, -10.002]]);
+    });
+    await page.waitForTimeout(50);
+    await page.evaluate(() => { document.querySelector('#editor').style.height = '100%'; });
+    await page.waitForFunction(() => {
+        const map = document.querySelector('#map').getBoundingClientRect();
+        return [...document.querySelectorAll('.review-point')].every(point => {
+            const rect = point.getBoundingClientRect();
+            return rect.left >= map.left && rect.right <= map.right && rect.top >= map.top && rect.bottom <= map.bottom;
+        });
+    });
     await page.evaluate((points) => window.CopraFarmBoundaryEditor.loadExisting(points), square);
     assert.equal(await page.locator('#undo').isDisabled(), true);
     assert.equal(await page.locator('#apply').isDisabled(), true);

@@ -4,7 +4,7 @@
     const rules = window.CopraBoundaryRules;
     const controls = {};
     ['view', 'edit', 'undo', 'check', 'apply', 'boundary-status', 'corner-actions',
-        'selected-corner', 'remove-corner', 'map-background', 'map-notice'].forEach(function (id) {
+        'selected-corner', 'remove-corner', 'map-background', 'map-notice', 'boundary-summary'].forEach(function (id) {
         controls[id] = document.getElementById(id);
     });
     let points = [];
@@ -13,15 +13,15 @@
     let selected = null;
     let checkedSignature = null;
     let dragging = false;
-    const map = L.map('map', { zoomControl: true, doubleClickZoom: false }).setView([0, 0], 2);
+    const map = L.map('map', { zoomControl: true, doubleClickZoom: false, maxZoom: 22 }).setView([0, 0], 2);
     const polygon = L.polygon([], { color: '#a67100', weight: 3, fillColor: '#cc8900', fillOpacity: 0.15 }).addTo(map);
     const handles = L.layerGroup().addTo(map);
     const backgrounds = {
         street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            maxNativeZoom: 19, maxZoom: 22, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }),
         satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19, attribution: 'Tiles &copy; Esri'
+            maxNativeZoom: 19, maxZoom: 22, attribution: 'Tiles &copy; Esri'
         })
     };
     let background = backgrounds.street.addTo(map);
@@ -38,7 +38,9 @@
         controls['boundary-status'].dataset.state = state || '';
     }
     function hint() {
-        return editing ? 'Drag a corner to move it. Tap + to add; tap a corner to remove.' : 'Inspect the boundary, or tap Edit points to adjust it.';
+        const overlaps = new Set(points.map(function (point) { return point.join(','); })).size < points.length;
+        const instruction = editing ? 'Drag a numbered corner to move it. Tap + to add; tap a corner to remove.' : 'Inspect the numbered points, or tap Edit points to adjust them.';
+        return overlaps ? 'Some captured points share a location, so they overlap on the map. ' + instruction : instruction;
     }
     function updateButtons() {
         controls.view.setAttribute('aria-pressed', String(!editing));
@@ -62,16 +64,43 @@
         dirty();
     }
     function latLngs() { return points.map(function (point) { return [point[1], point[0]]; }); }
-    function markerIcon(kind, active) {
+    function markerIcon(kind, active, label) {
         return L.divIcon({ className: 'corner-handle', iconSize: [44, 44], iconAnchor: [22, 22],
-            html: '<div class="' + kind + (active ? ' selected' : '') + '">' + (kind === 'midpoint-dot' ? '+' : '') + '</div>' });
+            html: '<div class="' + kind + (active ? ' selected' : '') + '">' + (label || (kind === 'midpoint-dot' ? '+' : '')) + '</div>' });
+    }
+    function fitBoundary() {
+        if (!points.length || !map.getSize().x || !map.getSize().y) return;
+        const bounds = L.latLngBounds(latLngs());
+        map.fitBounds(bounds, {
+            padding: [44, 44],
+            maxZoom: bounds.getNorthEast().equals(bounds.getSouthWest()) ? 19 : 22,
+            animate: false
+        });
     }
     function render() {
         polygon.setLatLngs(latLngs());
         handles.clearLayers();
+        controls['boundary-summary'].textContent = points.length + ' captured points';
+        if (!editing) {
+            const locations = new Map();
+            points.forEach(function (point, index) {
+                const key = point.join(',');
+                if (!locations.has(key)) locations.set(key, { point: point, corners: [] });
+                locations.get(key).corners.push(index + 1);
+            });
+            locations.forEach(function (location) {
+                const count = location.corners.length;
+                const label = count > 1 ? '\u00d7' + count : String(location.corners[0]);
+                const title = count > 1 ? 'Captured points ' + location.corners.join(', ') + ' overlap here' : 'Captured point ' + label;
+                L.marker([location.point[1], location.point[0]], {
+                    icon: markerIcon('review-point' + (count > 1 ? ' overlapping' : ''), false, label),
+                    title: title
+                }).addTo(handles).bindPopup(title + '. Tap Edit points to adjust corners.');
+            });
+        }
         if (editing) points.forEach(function (point, index) {
             const marker = L.marker([point[1], point[0]], {
-                draggable: true, autoPan: true, icon: markerIcon('corner-dot', selected === index),
+                draggable: true, autoPan: true, icon: markerIcon('corner-dot', selected === index, String(index + 1)),
                 title: 'Corner ' + (index + 1) + ': drag to move, tap to select'
             }).addTo(handles);
             marker.on('click', function () { selected = index; render(); });
@@ -142,7 +171,10 @@
     });
     // Only boundary mutations invalidate validation; panning and map-layer changes do not.
     map.on('zoomend', function () { if (editing && !dragging) render(); });
-    const observer = new ResizeObserver(function () { map.invalidateSize({ pan: false }); });
+    const observer = new ResizeObserver(function () {
+        map.invalidateSize({ pan: false });
+        fitBoundary();
+    });
     observer.observe(document.getElementById('map'));
     window.addEventListener('pagehide', function () { observer.disconnect(); }, { once: true });
 
@@ -158,7 +190,7 @@
             send({ type: 'dirty' });
             requestAnimationFrame(function () {
                 map.invalidateSize({ pan: false });
-                map.fitBounds(polygon.getBounds(), { padding: [36, 36], maxZoom: 18, animate: false });
+                fitBoundary();
             });
         },
         check: check

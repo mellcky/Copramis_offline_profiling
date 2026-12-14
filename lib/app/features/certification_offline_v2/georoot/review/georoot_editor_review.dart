@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -6,6 +7,7 @@ import 'package:copramis_tool/app/features/grower_registration/views/widgets/far
 import 'package:copramis_tool/app/shared/widgets/modals/modal_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -59,8 +61,7 @@ class _GeoRootEditorReviewSheetState extends State<GeoRootEditorReviewSheet> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) =>
-              !request.isMainFrame ||
-                  request.url.endsWith('/georoots-editor.html')
+              !request.isMainFrame || request.url == 'about:blank'
               ? NavigationDecision.navigate
               : NavigationDecision.prevent,
           onPageFinished: (_) async {
@@ -77,8 +78,55 @@ class _GeoRootEditorReviewSheetState extends State<GeoRootEditorReviewSheet> {
             });
           },
         ),
-      )
-      ..loadFlutterAsset('assets/georoot/editor/georoots-editor.html');
+      );
+    unawaited(_loadEditorAssets());
+  }
+
+  Future<void> _loadEditorAssets() async {
+    const directory = 'assets/georoot/editor/';
+    const styles = ['leaflet.css', 'copra-editor.css'];
+    const scripts = [
+      'turf.min.js',
+      'leaflet.js',
+      'copra-boundary-rules.js',
+      'copra-editor-bridge.js',
+    ];
+    try {
+      // Android asset URLs otherwise keep serving the installed APK's old
+      // scripts after reload, even when Flutter is running updated Dart code.
+      final files = ['georoots-editor.html', ...styles, ...scripts];
+      final contents = await Future.wait(
+        files.map(
+          (file) => rootBundle.loadString('$directory$file', cache: false),
+        ),
+      );
+      var html = contents.first;
+      for (var index = 0; index < styles.length; index++) {
+        html = html.replaceFirst(
+          '<link rel="stylesheet" href="${styles[index]}">',
+          '<style>${contents[index + 1]}</style>',
+        );
+      }
+      for (var index = 0; index < scripts.length; index++) {
+        final source = contents[1 + styles.length + index].replaceAll(
+          '</script',
+          r'<\/script',
+        );
+        html = html.replaceFirst(
+          '<script src="${scripts[index]}"></script>',
+          '<script>$source</script>',
+        );
+      }
+      if (!mounted) return;
+      await _controller.loadHtmlString(html);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error =
+            'Unable to load the boundary editor assets. Close and try again.';
+      });
+    }
   }
 
   Future<void> _loadExistingBoundary() async {
@@ -95,8 +143,7 @@ class _GeoRootEditorReviewSheetState extends State<GeoRootEditorReviewSheet> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error =
-            'Unable to open this boundary. Close and check the captured corners.';
+        _error = 'Unable to open this boundary. Close and check the captured corners.';
       });
     }
   }
