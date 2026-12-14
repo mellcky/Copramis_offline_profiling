@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-
 import '../../../../core/themes/app_theme.dart';
 import '../../../../core/utils/geojson_helper.dart';
 import '../../../../shared/services/map_tile_cache_service.dart';
@@ -207,7 +206,6 @@ class BoundaryMapCaptureSheet extends StatefulWidget {
   final ValueChanged<List<BoundaryPoint>>? onSaved;
   final bool closeOnSave;
   final bool showHeader;
-
   /// Optional review gate used by Certification V2; legacy callers are unchanged.
   final Future<List<BoundaryPoint>?> Function(List<BoundaryPoint>)? onReview;
 
@@ -227,7 +225,6 @@ class BoundaryMapCaptureSheet extends StatefulWidget {
 
 class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   final MapController _mapController = MapController();
-  bool _mapReady = false;
   List<BoundaryPoint> _points = [];
   LatLng? _currentLocation;
   double _currentAccuracy = 0;
@@ -244,7 +241,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   // Default to Tanzania centre if GPS fails
   static const _defaultCenter = LatLng(-6.369028, 34.888822);
   static const _defaultZoom = 18.0;
-  static const _minimumCornerDistanceMetres = 3.0;
 
   @override
   void initState() {
@@ -313,7 +309,8 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
     }
     if (permission == LocationPermission.deniedForever) {
       setState(() {
-        _error = 'Location permission permanently denied. Please enable in settings.';
+        _error =
+            'Location permission permanently denied. Please enable in settings.';
         _isLoadingLocation = false;
       });
       return false;
@@ -334,7 +331,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
         _currentLocation = LatLng(position.latitude, position.longitude);
         _isLoadingLocation = false;
       });
-      if (_mapReady) _mapController.move(_currentLocation!, _defaultZoom);
+      _mapController.move(_currentLocation!, _defaultZoom);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -352,8 +349,9 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
       accuracy: LocationAccuracy.bestForNavigation,
       distanceFilter: 0,
     );
-    _positionStream = Geolocator.getPositionStream(locationSettings: settings)
-        .listen(_onPositionUpdate, onError: (_) {});
+    _positionStream = Geolocator.getPositionStream(
+      locationSettings: settings,
+    ).listen(_onPositionUpdate, onError: (_) {});
   }
 
   void _onPositionUpdate(Position position) {
@@ -366,7 +364,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
       _currentLocation = newPos;
     });
 
-    if (_followUser && _mapReady) {
+    if (_followUser) {
       _mapController.move(newPos, _mapController.camera.zoom);
     }
   }
@@ -374,7 +372,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   // ── capture ───────────────────────────────────────────────────────────────
 
   Future<void> _capturePoint() async {
-    if (!mounted || _isCapturing || _isLoadingLocation || _reviewing) return;
     HapticFeedback.mediumImpact();
     setState(() {
       _isCapturing = true;
@@ -425,30 +422,13 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
           return;
         }
       } catch (_) {}
-      if (mounted) setState(() => _error = 'Failed to capture point');
+      setState(() => _error = 'Failed to capture point');
     } finally {
       if (mounted) setState(() => _isCapturing = false);
     }
   }
 
   void _addCapturedPoint(double latitude, double longitude) {
-    if (!mounted) return;
-    final duplicate = _points.any(
-      (point) =>
-          Geolocator.distanceBetween(
-            point.latitude,
-            point.longitude,
-            latitude,
-            longitude,
-          ) <
-          _minimumCornerDistanceMetres,
-    );
-    if (duplicate) {
-      setState(() {
-        _error = 'Point already captured. Move at least 3 metres from existing corners.';
-      });
-      return;
-    }
     final newPoint = BoundaryPoint(
       latitude: latitude,
       longitude: longitude,
@@ -464,10 +444,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   void _undoLastPoint() {
     if (_points.isEmpty) return;
     HapticFeedback.lightImpact();
-    setState(() {
-      _points.removeLast();
-      _error = null;
-    });
+    setState(() => _points.removeLast());
   }
 
   bool get _isValid => _points.length >= 3;
@@ -546,12 +523,6 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
     return FlutterMap(
       mapController: _mapController,
       options: MapOptions(
-        onMapReady: () {
-          _mapReady = true;
-          if (_currentLocation != null) {
-            _mapController.move(_currentLocation!, _defaultZoom);
-          }
-        },
         initialCenter: _currentLocation ?? _defaultCenter,
         initialZoom: _defaultZoom,
         minZoom: 5,
@@ -604,7 +575,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
               (p) => Marker(
                 point: p.toLatLng(),
                 width: 140,
-                height: 72,
+                height: 60,
                 child: _NumberedMarker(
                   number: p.index,
                   latitude: p.latitude,
@@ -637,9 +608,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
       icon = Icons.gps_fixed;
       color = Colors.blue;
     } else if (_isValid) {
-      message = widget.onReview == null
-          ? 'Boundary captured!'
-          : 'Ready for boundary review';
+      message = widget.onReview == null ? 'Boundary captured!' : 'Ready for boundary review';
       sub = widget.onReview == null
           ? '${_points.length} points — tap Done to save'
           : '${_points.length} points — tap Review to check the boundary';
@@ -753,7 +722,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
             width: double.infinity,
             height: 56,
             child: ElevatedButton.icon(
-              onPressed: (_isCapturing || _isLoadingLocation || _reviewing)
+              onPressed: (_isCapturing || _isLoadingLocation)
                   ? null
                   : _capturePoint,
               icon: _isCapturing
@@ -877,10 +846,7 @@ class _BoundaryMapCaptureSheetState extends State<BoundaryMapCaptureSheet> {
   Future<void> _saveBoundary() async {
     var points = List<BoundaryPoint>.of(_points);
     if (widget.onReview != null) {
-      setState(() {
-        _reviewing = true;
-        _error = null;
-      });
+      setState(() { _reviewing = true; _error = null; });
       try {
         final reviewed = await widget.onReview!(points);
         if (!mounted || reviewed == null) return;

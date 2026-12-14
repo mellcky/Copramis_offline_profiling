@@ -14,7 +14,6 @@ class _Controller extends PlatformWebViewController {
   _Controller(super.params) : super.implementation();
   late JavaScriptChannelParams channel;
   String? loadedAsset;
-  String? loadedHtml;
   final scripts = <String>[];
 
   @override
@@ -30,9 +29,6 @@ class _Controller extends PlatformWebViewController {
   ) async {}
   @override
   Future<void> loadFlutterAsset(String key) async => loadedAsset = key;
-  @override
-  Future<void> loadHtmlString(String html, {String? baseUrl}) async =>
-      loadedHtml = html;
   @override
   Future<void> runJavaScript(String javaScript) async =>
       scripts.add(javaScript);
@@ -124,19 +120,7 @@ void main() {
     await tester.tap(find.text('Review'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    // Asset bundle reads use real asynchronous file I/O in widget tests.
-    for (
-      var attempt = 0;
-      attempt < 100 && platform.controller.loadedHtml == null;
-      attempt++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    expect(platform.controller.loadedHtml, isNotNull);
-    platform.delegate.finished('about:blank');
+    platform.delegate.finished('file:///georoots-editor.html');
     await tester.pumpAndSettle();
   }
 
@@ -146,15 +130,9 @@ void main() {
     await open(tester);
     expect(find.byType(SheetShape), findsOneWidget);
     expect(find.byType(SheetDragHandle), findsOneWidget);
-    expect(platform.controller.loadedAsset, isNull);
     expect(
-      platform.controller.loadedHtml,
-      contains('Duplicate points detected: points '),
-    );
-    expect(platform.controller.loadedHtml, isNot(contains('<script src=')));
-    expect(
-      platform.controller.loadedHtml,
-      isNot(contains('<link rel="stylesheet"')),
+      platform.controller.loadedAsset,
+      'assets/georoot/editor/georoots-editor.html',
     );
     expect(
       platform.controller.scripts.single,
@@ -241,12 +219,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    final handle = find
-        .ancestor(
-          of: find.byType(SheetDragHandle),
-          matching: find.byType(GestureDetector),
-        )
-        .first;
+    final handle = find.ancestor(
+      of: find.byType(SheetDragHandle),
+      matching: find.byType(GestureDetector),
+    ).first;
     await tester.drag(handle, const Offset(0, 600));
     await tester.pumpAndSettle();
     expect(returned, isTrue);
