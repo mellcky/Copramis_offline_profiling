@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, PlatformException;
 
+import 'package:copramis_tool/app/features/certification_offline_v2/models/certification_draft_action.dart';
 import 'package:copramis_tool/app/features/certification_offline_v2/repositories/certification_v2_local_repository.dart';
 import 'package:copramis_tool/app/core/themes/app_theme.dart';
 import 'package:copramis_tool/app/features/dashboard/views/widgets/certification_draft_detail_data.dart';
@@ -95,9 +96,12 @@ class _DraftDetails extends StatelessWidget {
     final showReferences =
         storedStatus == 'UPLOAD BLOCKED' ||
         storedStatus == 'AWAITING CONFIRMATION';
-    final hasMessage = CertificationDraftDetailData.hasValue(
-      draft['error_detail'],
-    );
+    final message =
+        storedStatus == 'UPLOAD BLOCKED' &&
+            draft['error_detail'] == legacyUploadBlockMessage
+        ? retryBlockedUploadMessage
+        : draft['error_detail'];
+    final hasMessage = CertificationDraftDetailData.hasValue(message);
     final sections = <CertificationDraftDetailSection>[
       CertificationDraftDetailSection('Application', [
         MapEntry('Status', status),
@@ -127,7 +131,7 @@ class _DraftDetails extends StatelessWidget {
       ]),
       if (hasMessage)
         CertificationDraftDetailSection('Processing message', [
-          MapEntry('Message', '${draft['error_detail']}'),
+          MapEntry('Message', '$message'),
         ]),
       if (payload['uploadsToReattach'] is List &&
           (payload['uploadsToReattach'] as List).isNotEmpty)

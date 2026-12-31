@@ -203,36 +203,232 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  const legacyBlock =
+      'Upload blocked. Ask support to verify the original upload before trying again.';
+
+  Future<Map<String, dynamic>> blockedBatch({
+    List<String> ids = const ['one'],
+    String type = 'PRODUCER',
+    String detail = legacyBlock,
+  }) async {
+    for (final id in ids) {
+      await draft(id, type: type);
+    }
+    server.onPost = (_) async =>
+        throw const CertificationV2UploadException(401, '');
+    await queue().pushReadyDrafts(operationId: 'op-1');
+    final original = server.posts.single;
+    // Older releases retained the immutable request but lost the HTTP reason.
+    await local.saveUpload(
+      clientBatchId: original['clientBatchId'],
+      operationId: 'op-1',
+      status: 'UPLOAD_BLOCKED',
+    );
+    for (final id in ids) {
+      await local.updateDraftStatus(id, 'UPLOAD_BLOCKED', errorDetail: detail);
+    }
+    return original;
+  }
+
+  Future<CertificationV2QueueResult> retry() =>
+      queue().runDraftAction(operationId: 'op-1', clientItemId: 'one');
+
   test(
-    'a saved block without its original HTTP reason stays unresolved',
+    'portal refresh then three scoped misses sends the saved request once',
     () async {
-      await draft('one');
-      server.onPost = (_) async => throw const CertificationV2UploadException(
-        401,
-        '{"message":"Unauthorized"}',
+      dotenv.testLoad(
+        fileInput: 'ENVIRONMENT=development\nDEV_BASE_URL=https://example.test',
       );
-      await queue().pushReadyDrafts(operationId: 'op-1');
-      final reference = server.posts.single['clientBatchId'] as String;
-      await local.saveUpload(
-        clientBatchId: reference,
-        operationId: 'op-1',
-        status: 'UPLOAD_BLOCKED',
+      addTearDown(dotenv.clean);
+      EnvironmentConfig.setActiveAuthRealm('portal');
+      final original = await blockedBatch();
+      final session = _Session();
+      final calls = <http.Request>[];
+      final api = CertificationV2UploadRepository(
+        storage: session,
+        client: MockClient((request) async {
+          calls.add(request);
+          if (calls.length == 1) return http.Response('', 401);
+          if (request.method == 'GET') {
+            return http.Response(
+              '{"status":404,"error":"NotFound","message":"Offline upload receipt not found"}',
+              404,
+            );
+          }
+          return http.Response(
+            jsonEncode(_response(original, ['APPLIED'])),
+            202,
+          );
+        }),
       );
-      for (var i = 0; i < 2; i++) {
-        final result = await queue().runDraftAction(
-          operationId: 'op-1',
-          clientItemId: 'one',
-        );
-        expect(result.blocked, 1);
-        expect(
-          (await record('one'))['error_detail'],
-          contains('Ask support to verify'),
-        );
+      final result = await CertificationV2UploadQueue(
+        local: local,
+        upload: api,
+        receiptRetryInterval: Duration.zero,
+        pollAttempts: 0,
+      ).runDraftAction(operationId: 'op-1', clientItemId: 'one');
+      expect(result.submitted, 1);
+      expect(session.refreshes, 1);
+      expect(calls.map((r) => r.method), ['GET', 'GET', 'GET', 'GET', 'POST']);
+      expect(calls[1].headers['Authorization'], 'Bearer new');
+      for (final lookup in calls.take(4)) {
+        expect(lookup.url.path, endsWith('/uploads/by-client-batch-id'));
+        expect(lookup.url.queryParameters, {
+          'operationId': 'op-1',
+          'clientBatchId': original['clientBatchId'],
+        });
       }
-      expect(server.lookupOperations.length, 6);
-      expect(server.posts, hasLength(1));
+      expect(calls.last.url.path, endsWith('/uploads/producer'));
+      expect(calls.last.body, jsonEncode(original));
+      expect((await record('one'))['status'], 'APPLIED');
     },
   );
+
+  test('a newer block during the checks cancels a stale retry', () async {
+    final original = await blockedBatch();
+    server.onLookup = (_) async {
+      if (server.lookupOperations.length == 3) {
+        await local.saveUpload(
+          clientBatchId: original['clientBatchId'],
+          operationId: 'op-1',
+          status: 'UPLOAD_BLOCKED',
+          response: {'_blockedHttpStatus': 409},
+        );
+      }
+      return null;
+    };
+    expect((await retry()).submitted, 0);
+    expect(server.posts, [original]);
+  });
+
+  test(
+    'a new denial on a manual retry remains blocked on the next attempt',
+    () async {
+      final original = await blockedBatch();
+      server.onPost = (_) async =>
+          throw const CertificationV2UploadException(403, 'forbidden');
+      expect((await retry()).blocked, 1);
+      expect((await retry()).blocked, 1);
+      expect(server.posts, [original, original]);
+    },
+  );
+
+  for (final type in ['PRODUCER', 'WAREHOUSE_OWNER']) {
+    test(
+      'explicit retry recovers a missing legacy $type batch exactly once',
+      () async {
+        final original = await blockedBatch(ids: ['one', 'two'], type: type);
+        await queue().recoverOutstandingReceipts();
+        expect(server.lookupOperations, isEmpty);
+        expect((await queue().pushReadyDrafts(operationId: 'op-1')).blocked, 2);
+        expect(server.posts, [original]);
+        await draft('unrelated');
+        final refs = <String>[];
+        server.onLookup = (ref) async {
+          refs.add(ref);
+          return null;
+        };
+        server.onPost = (body) async => _response(body, ['APPLIED', 'APPLIED']);
+        final results = await Future.wait([retry(), retry()]);
+        expect(results.first.submitted, 2);
+        expect(results.last.submitted, 0);
+        expect(refs, List.filled(3, original['clientBatchId']));
+        expect(server.lookupOperations, everyElement('op-1'));
+        expect(server.types, [type, type]);
+        expect(server.posts, [original, original]);
+        expect((await record('one'))['status'], 'APPLIED');
+        expect((await record('two'))['status'], 'APPLIED');
+        expect((await record('unrelated'))['status'], 'READY_TO_SYNC');
+      },
+    );
+  }
+
+  test(
+    'existing receipt wins over earlier misses for a blocked upload',
+    () async {
+      final original = await blockedBatch();
+      server.onLookup = (_) async => server.lookupOperations.length < 3
+          ? null
+          : _response(original, ['APPLIED']);
+      expect((await retry()).checked, 1);
+      expect(server.posts, [original]);
+      expect((await record('one'))['status'], 'APPLIED');
+    },
+  );
+
+  test(
+    'inconclusive checks do not authorize a blocked retry across restarts',
+    () async {
+      final original = await blockedBatch();
+      server.onLookup = (_) async => server.lookupOperations.length <= 2
+          ? null
+          : throw const FormatException('gateway 404');
+      await retry();
+      expect(server.posts, [original]);
+      server.onLookup = (_) async => null;
+      server.onPost = (body) async => _response(body, ['APPLIED']);
+      expect((await retry()).submitted, 1);
+      expect(server.lookupOperations, hasLength(6));
+      expect(server.posts, [original, original]);
+    },
+  );
+
+  test(
+    'a lost reply to a blocked retry is recovered without another POST',
+    () async {
+      final original = await blockedBatch();
+      server.onPost = (_) async => throw const SocketException('lost reply');
+      await retry();
+      expect(server.posts, [original, original]);
+      expect((await local.pendingUploads()).single['status'], 'UNCONFIRMED');
+      server.onLookup = (_) async => _response(original, ['APPLIED']);
+      await queue().recoverOutstandingReceipts();
+      await retry();
+      expect((await record('one'))['status'], 'APPLIED');
+      expect(server.posts, [original, original]);
+    },
+  );
+
+  test(
+    'editing a sibling during the last check cancels the entire retry',
+    () async {
+      final original = await blockedBatch(ids: ['one', 'two']);
+      server.onLookup = (_) async {
+        if (server.lookupOperations.length == 3) await draft('two');
+        return null;
+      };
+      expect((await retry()).submitted, 0);
+      expect(server.posts, [original]);
+      expect((await record('two'))['status'], 'READY_TO_SYNC');
+    },
+  );
+
+  for (final code in [403, 409]) {
+    test(
+      'legacy HTTP $code detail stays blocked after repeated misses',
+      () async {
+        final detail = 'Upload request returned HTTP $code.';
+        final original = await blockedBatch(detail: detail);
+        await retry();
+        await retry();
+        expect(server.posts, [original]);
+        expect((await record('one'))['error_detail'], detail);
+      },
+    );
+  }
+
+  test(
+    'an unexplained server restriction never becomes a generic retry',
+    () async {
+      final original = await blockedBatch(detail: 'Operation suspended');
+      for (var i = 0; i < 2; i++) {
+        expect((await retry()).blocked, 1);
+        expect((await record('one'))['error_detail'], 'Operation suspended');
+      }
+      expect(server.posts, [original]);
+    },
+  );
+
   test(
     'an uncertain upload needs a receipt check, not a batch status poll',
     () async {

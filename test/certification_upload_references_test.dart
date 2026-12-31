@@ -29,7 +29,9 @@ void main() {
                 'registration_type': 'PRODUCER',
                 'client_batch_id': 'batch-1',
                 'client_item_id': 'item-2',
-                'error_detail': 'private message',
+                'error_detail': status == 'UPLOAD_BLOCKED'
+                    ? 'Upload blocked. Ask support to verify the original upload before trying again.'
+                    : 'private message',
                 'payload': <String, dynamic>{},
               },
             ),
@@ -37,6 +39,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final message = status == 'UPLOAD_BLOCKED'
+          ? find.textContaining('select Retry upload')
+          : find.text('private message');
+      if (status == 'UPLOAD_BLOCKED') {
+        expect(message, findsOneWidget);
+        expect(find.textContaining('Ask support'), findsNothing);
+      }
       final button = find.text('Copy references');
       if (status == 'READY_TO_SYNC') {
         expect(button, findsNothing);
@@ -44,7 +53,7 @@ void main() {
       }
       expect(
         tester.getTopLeft(find.text('Upload reference (clientBatchId)')).dy,
-        greaterThan(tester.getBottomLeft(find.text('private message')).dy),
+        greaterThan(tester.getBottomLeft(message).dy),
       );
       expect(find.text('Application reference (clientItemId)'), findsOneWidget);
       await tester.ensureVisible(button);

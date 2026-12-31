@@ -599,6 +599,53 @@ class CertificationV2LocalRepository {
     });
   }
 
+  /// A retry may wait several seconds for receipt checks. Do not send a
+  /// stale batch if any member was edited or synced during that time.
+  Future<bool> reserveBlockedRetry({
+    required String operationId,
+    required String clientBatchId,
+    required List<Map<String, dynamic>> drafts,
+    required int? expectedUploadId,
+  }) async {
+    final database = await _database.database;
+    return database.transaction((txn) async {
+      for (final draft in drafts) {
+        final matches = await txn.query(
+          DbConstants.certificationV2Drafts,
+          columns: ['id'],
+          where:
+              'operation_id = ? AND client_item_id = ? AND client_batch_id IS ? '
+              'AND status = ? AND updated_at IS ?',
+          whereArgs: [
+            operationId,
+            draft['client_item_id'],
+            draft['client_batch_id'],
+            draft['status'],
+            draft['updated_at'],
+          ],
+        );
+        if (matches.length != 1) return false;
+      }
+      final changed = await txn.update(
+        DbConstants.certificationV2Uploads,
+        {
+          'status': 'UNCONFIRMED',
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        where:
+            'operation_id = ? AND client_batch_id = ? AND batch_id IS NULL AND status = ?'
+            "${expectedUploadId == null ? '' : ' AND id = ?'}",
+        whereArgs: [
+          operationId,
+          clientBatchId,
+          'UPLOAD_BLOCKED',
+          ?expectedUploadId,
+        ],
+      );
+      return changed == 1;
+    });
+  }
+
   /// Update transport information without overwriting the last server status.
   Future<void> updateDraftMessage(
     String clientItemId,
